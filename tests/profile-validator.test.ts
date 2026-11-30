@@ -662,6 +662,27 @@ describe("BR-53 tax currency requires the VAT total in that currency", () => {
     const result = validateInput(input, Profile.EN16931);
     expect(result.errors.filter((e) => e.field === "totals.taxTotalInTaxCurrency")).toHaveLength(0);
   });
+
+  it("rejects taxCurrency equal to the invoice currency, even with a VAT total", () => {
+    const input = createEn16931Input({
+      totals: {
+        ...createEn16931Input().totals,
+        currency: "EUR",
+        taxCurrency: "EUR",
+        taxTotalInTaxCurrency: 380,
+      },
+    });
+    const result = validateInput(input, Profile.EN16931);
+    expect(result.errors.map((e) => e.field)).toEqual(["totals.taxCurrency"]);
+  });
+
+  it("rejects taxTotalInTaxCurrency without taxCurrency", () => {
+    const input = createEn16931Input({
+      totals: { ...createEn16931Input().totals, taxTotalInTaxCurrency: 326.84 },
+    });
+    const result = validateInput(input, Profile.EN16931);
+    expect(result.errors.map((e) => e.field)).toEqual(["totals.taxCurrency"]);
+  });
 });
 
 describe("BR-CO-16 amount due = grandTotal - prepaidAmount + roundingAmount", () => {

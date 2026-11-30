@@ -419,16 +419,23 @@ describe("Total VAT amount in tax currency (BT-111)", () => {
     );
   });
 
-  it("ignores taxTotalInTaxCurrency without taxCurrency", () => {
+  it("drops taxTotalInTaxCurrency without taxCurrency", () => {
     const input = createEn16931Input();
     input.totals = { ...input.totals, taxTotalInTaxCurrency: 326.84 };
-    const xml = buildXml(input, Profile.EN16931);
-    expect(xml.match(/<ram:TaxTotalAmount /g)).toHaveLength(1);
+    expect(buildXml(input, Profile.EN16931)).toBe(buildXml(createEn16931Input(), Profile.EN16931));
   });
 
-  it("omits the second TaxTotalAmount when not provided (output unchanged)", () => {
-    const xml = buildXml(createEn16931Input(), Profile.EN16931);
-    expect(xml.match(/<ram:TaxTotalAmount /g)).toHaveLength(1);
+  it("drops BT-6 and BT-111 for MINIMUM, whose XSD has no TaxCurrencyCode", () => {
+    const input = createMinimumInput();
+    input.totals = {
+      ...input.totals,
+      currency: "USD",
+      taxCurrency: "EUR",
+      taxTotalInTaxCurrency: 326.84,
+    };
+    const baseline = createMinimumInput();
+    baseline.totals = { ...baseline.totals, currency: "USD" };
+    expect(buildXml(input, Profile.MINIMUM)).toBe(buildXml(baseline, Profile.MINIMUM));
   });
 });
 

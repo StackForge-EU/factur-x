@@ -366,17 +366,32 @@ export function validateInput(
 
   // BR-53: If the VAT accounting currency code (BT-6) is present, then the
   // Invoice total VAT amount in accounting currency (BT-111) shall be provided.
-  if (
-    req(Profile.BASIC_WL) &&
-    input.totals?.taxCurrency &&
-    input.totals.taxTotalInTaxCurrency == null
-  ) {
-    addError(
-      errors,
-      "totals.taxTotalInTaxCurrency",
-      `taxTotalInTaxCurrency is required when taxCurrency is set (BR-53).`,
-      Profile.BASIC_WL,
-    );
+  // The schematron also requires BT-6 to differ from the invoice currency
+  // (BT-5), and CII can only carry BT-111 under the currency BT-6 names.
+  if (req(Profile.BASIC_WL) && input.totals) {
+    const { currency, taxCurrency, taxTotalInTaxCurrency } = input.totals;
+    if (taxCurrency && taxCurrency === currency) {
+      addError(
+        errors,
+        "totals.taxCurrency",
+        `taxCurrency must differ from the invoice currency ${currency}; omit it for a single-currency invoice (BR-53).`,
+        Profile.BASIC_WL,
+      );
+    } else if (taxCurrency && taxTotalInTaxCurrency == null) {
+      addError(
+        errors,
+        "totals.taxTotalInTaxCurrency",
+        `taxTotalInTaxCurrency is required when taxCurrency is set (BR-53).`,
+        Profile.BASIC_WL,
+      );
+    } else if (!taxCurrency && taxTotalInTaxCurrency != null) {
+      addError(
+        errors,
+        "totals.taxCurrency",
+        "taxCurrency is required when taxTotalInTaxCurrency is set; it names the currency of that amount.",
+        Profile.BASIC_WL,
+      );
+    }
   }
 
   // BR-CO-16: Amount due for payment (BT-115) = Invoice total amount with
