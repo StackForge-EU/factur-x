@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-11-30
+
 - **Added the total VAT amount in the tax currency (BT-111).** A new
   optional `taxTotalInTaxCurrency` field on `InvoiceTotalsInput` emits a
   second `ram:TaxTotalAmount` with `currencyID` set to `taxCurrency` (BT-6),
@@ -343,6 +345,7 @@ This element is not expected`. Reordered the three blocks in
 - Deno compatibility test suite
 
 [Unreleased]: https://github.com/StackForge-EU/factur-x/commits/main
+[1.5.0]: https://github.com/StackForge-EU/factur-x/compare/v1.4.7...v1.5.0
 [1.4.7]: https://github.com/StackForge-EU/factur-x/compare/v1.4.6...v1.4.7
 [1.4.6]: https://github.com/StackForge-EU/factur-x/compare/v1.4.5...v1.4.6
 [1.4.5]: https://github.com/StackForge-EU/factur-x/compare/v1.4.4...v1.4.5
