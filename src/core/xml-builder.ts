@@ -352,6 +352,12 @@ function buildMonetarySummation(t: InvoiceTotalsInput, profile: Profile): string
   x += tag("ram:TaxTotalAmount", fmtAmt(t.taxTotal), {
     currencyID: t.currency,
   });
+  // BT-111: a second TaxTotalAmount, told apart by currencyID. Paired with
+  // BT-6, which MINIMUM does not define.
+  if (atLeast(profile, Profile.BASIC_WL) && t.taxCurrency && t.taxTotalInTaxCurrency !== undefined)
+    x += tag("ram:TaxTotalAmount", fmtAmt(t.taxTotalInTaxCurrency), {
+      currencyID: t.taxCurrency,
+    });
   // BT-114 sits between TaxTotalAmount and GrandTotalAmount in the XSD
   // sequence. Only the EN 16931 and EXTENDED schemas define the element.
   if (atLeast(profile, Profile.EN16931) && t.roundingAmount !== undefined)
@@ -551,7 +557,8 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
   if (payment?.paymentReference && atLeast(profile, Profile.BASIC_WL))
     sett += tag("ram:PaymentReference", escapeXml(payment.paymentReference));
 
-  if (totals.taxCurrency) sett += tag("ram:TaxCurrencyCode", escapeXml(totals.taxCurrency));
+  if (totals.taxCurrency && atLeast(profile, Profile.BASIC_WL))
+    sett += tag("ram:TaxCurrencyCode", escapeXml(totals.taxCurrency));
   sett += tag("ram:InvoiceCurrencyCode", escapeXml(totals.currency));
 
   if (input.payee && atLeast(profile, Profile.BASIC_WL))
