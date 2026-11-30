@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Added the total VAT amount in the tax currency (BT-111).** A new
+  optional `taxTotalInTaxCurrency` field on `InvoiceTotalsInput` emits a
+  second `ram:TaxTotalAmount` with `currencyID` set to `taxCurrency` (BT-6),
+  so an invoice in a foreign currency can also state its VAT in the seller's
+  national currency, e.g. a USD invoice with German VAT in EUR.
+  `validateInput` now also checks BR-53 (BT-6 requires BT-111), which the
+  schematron already enforced. Omitting the field keeps the output
+  byte-for-byte identical.
+
 ## [1.4.7] — 2026-11-19
 
 - **Fixed empty and scheme-less `ram:GlobalID` on parties and line items.**

@@ -1134,6 +1134,16 @@ export interface InvoiceTotalsInput {
    * @see EN 16931 BT-6
    */
   taxCurrency?: string;
+
+  /**
+   * Total VAT amount in the tax currency (BT-6), e.g. the VAT of a USD
+   * invoice converted to EUR, as Article 230 of Directive 2006/112/EC
+   * requires the VAT in the seller's national currency. Emitted as a second
+   * `ram:TaxTotalAmount` with `currencyID` set to `taxCurrency`; ignored
+   * without `taxCurrency`.
+   * @see EN 16931 BT-111, BR-53
+   */
+  taxTotalInTaxCurrency?: number;
 }
 
 // ---------------------------------------------------------------------------

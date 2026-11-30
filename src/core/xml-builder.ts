@@ -352,6 +352,11 @@ function buildMonetarySummation(t: InvoiceTotalsInput, profile: Profile): string
   x += tag("ram:TaxTotalAmount", fmtAmt(t.taxTotal), {
     currencyID: t.currency,
   });
+  // BT-111: the XSD allows a second TaxTotalAmount, told apart by currencyID.
+  if (t.taxCurrency && t.taxTotalInTaxCurrency !== undefined)
+    x += tag("ram:TaxTotalAmount", fmtAmt(t.taxTotalInTaxCurrency), {
+      currencyID: t.taxCurrency,
+    });
   // BT-114 sits between TaxTotalAmount and GrandTotalAmount in the XSD
   // sequence. Only the EN 16931 and EXTENDED schemas define the element.
   if (atLeast(profile, Profile.EN16931) && t.roundingAmount !== undefined)

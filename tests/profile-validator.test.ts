@@ -640,6 +640,30 @@ describe("BR-CO-15 totals consistency", () => {
   });
 });
 
+describe("BR-53 tax currency requires the VAT total in that currency", () => {
+  it("rejects taxCurrency without taxTotalInTaxCurrency", () => {
+    const input = createEn16931Input({
+      totals: { ...createEn16931Input().totals, currency: "USD", taxCurrency: "EUR" },
+    });
+    const result = validateInput(input, Profile.EN16931);
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.field)).toContain("totals.taxTotalInTaxCurrency");
+  });
+
+  it("accepts taxCurrency with taxTotalInTaxCurrency", () => {
+    const input = createEn16931Input({
+      totals: {
+        ...createEn16931Input().totals,
+        currency: "USD",
+        taxCurrency: "EUR",
+        taxTotalInTaxCurrency: 326.84,
+      },
+    });
+    const result = validateInput(input, Profile.EN16931);
+    expect(result.errors.filter((e) => e.field === "totals.taxTotalInTaxCurrency")).toHaveLength(0);
+  });
+});
+
 describe("BR-CO-16 amount due = grandTotal - prepaidAmount + roundingAmount", () => {
   it("rejects duePayableAmount that ignores the rounding amount", () => {
     const input = createEn16931Input({

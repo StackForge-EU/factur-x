@@ -114,19 +114,20 @@ block is written for MINIMUM.
 
 ### InvoiceTotalsInput
 
-| Field              | Type      | BT     | MINIMUM | BASIC WL |
-| ------------------ | --------- | ------ | :-----: | :------: |
-| `lineTotal`        | `number`  | BT-106 |         |    ✅    |
-| `taxBasisTotal`    | `number`  | BT-109 |   ✅    |    ✅    |
-| `taxTotal`         | `number`  | BT-110 |         |    ✅    |
-| `grandTotal`       | `number`  | BT-112 |   ✅    |    ✅    |
-| `duePayableAmount` | `number`  | BT-115 |   ✅    |    ✅    |
-| `currency`         | `string`  | BT-5   |   ✅    |    ✅    |
-| `allowanceTotal`   | `number?` | BT-107 |         |    ✅    |
-| `chargeTotal`      | `number?` | BT-108 |         |    ✅    |
-| `prepaidAmount`    | `number?` | BT-113 |         |    ✅    |
-| `roundingAmount`   | `number?` | BT-114 |         |   ✅¹    |
-| `taxCurrency`      | `string?` | BT-6   |         |    ✅    |
+| Field                   | Type      | BT     | MINIMUM | BASIC WL |
+| ----------------------- | --------- | ------ | :-----: | :------: |
+| `lineTotal`             | `number`  | BT-106 |         |    ✅    |
+| `taxBasisTotal`         | `number`  | BT-109 |   ✅    |    ✅    |
+| `taxTotal`              | `number`  | BT-110 |         |    ✅    |
+| `grandTotal`            | `number`  | BT-112 |   ✅    |    ✅    |
+| `duePayableAmount`      | `number`  | BT-115 |   ✅    |    ✅    |
+| `currency`              | `string`  | BT-5   |   ✅    |    ✅    |
+| `allowanceTotal`        | `number?` | BT-107 |         |    ✅    |
+| `chargeTotal`           | `number?` | BT-108 |         |    ✅    |
+| `prepaidAmount`         | `number?` | BT-113 |         |    ✅    |
+| `roundingAmount`        | `number?` | BT-114 |         |   ✅¹    |
+| `taxCurrency`           | `string?` | BT-6   |         |    ✅    |
+| `taxTotalInTaxCurrency` | `number?` | BT-111 |         |    ✅    |
 
 ¹ Emitted for EN 16931 and EXTENDED only — the BASIC / BASIC WL XSDs do not
 define `ram:RoundingAmount`, so the field is dropped for lower profiles.

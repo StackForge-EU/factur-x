@@ -170,6 +170,20 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  it("validates EN16931 XML with the VAT total in a tax currency (BT-6/BT-111)", async () => {
+    const input = createEn16931Input();
+    input.totals = {
+      ...input.totals,
+      currency: "USD",
+      taxCurrency: "EUR",
+      taxTotalInTaxCurrency: 326.84,
+    };
+    const xml = buildXml(input, Profile.EN16931);
+    const result = await validateXsd(xml, Profile.EN16931, { schemaBasePath });
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
   it("validates EN16931 XML with a rounding amount and a prepaid amount (BT-114 element order)", async () => {
     // RoundingAmount must sit between TaxTotalAmount and GrandTotalAmount
     // (issue #17); TotalPrepaidAmount follows GrandTotalAmount.

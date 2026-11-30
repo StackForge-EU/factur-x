@@ -364,6 +364,21 @@ export function validateInput(
     }
   }
 
+  // BR-53: If the VAT accounting currency code (BT-6) is present, then the
+  // Invoice total VAT amount in accounting currency (BT-111) shall be provided.
+  if (
+    req(Profile.BASIC_WL) &&
+    input.totals?.taxCurrency &&
+    input.totals.taxTotalInTaxCurrency == null
+  ) {
+    addError(
+      errors,
+      "totals.taxTotalInTaxCurrency",
+      `taxTotalInTaxCurrency is required when taxCurrency is set (BR-53).`,
+      Profile.BASIC_WL,
+    );
+  }
+
   // BR-CO-16: Amount due for payment (BT-115) = Invoice total amount with
   // VAT (BT-112) - Paid amount (BT-113) + Rounding amount (BT-114).
   if (req(Profile.BASIC_WL) && input.totals) {
