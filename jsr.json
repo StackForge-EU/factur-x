@@ -1,6 +1,6 @@
 {
   "name": "@stackforge-eu/factur-x",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "exports": "./src/index.ts",
   "publish": {
     "include": ["src/**/*.ts", "schema/**/*.xsd", "schema/README.md", "LICENSE", "README.md"],

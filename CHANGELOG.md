@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-07
+
 - **Fixed item prices (BT-146 / BT-148) being rounded to two decimals.** The
   net and gross `ram:ChargeAmount` now keep up to four decimals, like the
   price discount (BT-147) already did, so a price of `0.1234` is no longer
@@ -378,6 +380,7 @@ This element is not expected`. Reordered the three blocks in
 - Deno compatibility test suite
 
 [Unreleased]: https://github.com/StackForge-EU/factur-x/commits/main
+[1.6.0]: https://github.com/StackForge-EU/factur-x/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/StackForge-EU/factur-x/compare/v1.4.7...v1.5.0
 [1.4.7]: https://github.com/StackForge-EU/factur-x/compare/v1.4.6...v1.4.7
 [1.4.6]: https://github.com/StackForge-EU/factur-x/compare/v1.4.5...v1.4.6
