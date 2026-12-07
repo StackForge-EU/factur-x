@@ -818,9 +818,20 @@ export interface InvoiceLineInput {
 
   /**
    * Buyer order line reference.
+   * @see EN 16931 BT-132
    * @since EN16931
    */
   buyerOrderLineId?: string;
+
+  /**
+   * Buyer order number this line belongs to, for buyers that match invoices
+   * to purchase orders line by line or invoices covering several orders.
+   * Dropped below EXTENDED (and so for XRechnung): EN 16931 has no line-level
+   * order number, use the header order reference (BT-13) there.
+   * @see Factur-X EXTENDED line BuyerOrderReferencedDocument/IssuerAssignedID
+   * @since EXTENDED
+   */
+  buyerOrderId?: string;
 
   /**
    * Product manufacturer of this line item. Uses the standard trade-party

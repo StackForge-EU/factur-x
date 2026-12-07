@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   files are refreshed too; the XSLTs had still been from 1.08 and reported
   BR-FX-EN-04, which 1.09 removed. Generated XML is unchanged.
 
+- **Added a buyer order number per invoice line.** A new optional
+  `buyerOrderId` field on `InvoiceLineInput` writes
+  `ram:IssuerAssignedID` into the line's `ram:BuyerOrderReferencedDocument`,
+  before the existing order line reference (`buyerOrderLineId`, BT-132).
+  It is written at EXTENDED only and dropped below, including XRechnung:
+  EN 16931 has no line-level order number, BASIC's XSD has no such element,
+  and the EN 16931 schematron reports it as not used. (#39)
+
 ## [1.5.0] — 2026-11-30
 
 - **Added the total VAT amount in the tax currency (BT-111).** A new
