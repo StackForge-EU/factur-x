@@ -74,7 +74,8 @@ function fmtAmt(n: number): string {
  * Formats a price-level amount (BT-146..BT-149 family): always at least two
  * decimals, keeping up to four when the value carries more precision —
  * EN 16931 does not cap unit-price amounts at two decimals, and sub-cent
- * discounts (e.g. 10 % off a 0.25 price) are common in practice.
+ * prices and discounts (e.g. 10 % off a 0.25 price) are common in practice.
+ * Precision beyond four decimals is rounded away: `0.12345` becomes `0.1235`.
  */
 function fmtPrice(n: number): string {
   if (!Number.isFinite(n)) {
@@ -252,12 +253,12 @@ function buildLineItem(line: InvoiceLineInput, profile: Profile): string {
         : "";
     agree += tag(
       "ram:GrossPriceProductTradePrice",
-      tag("ram:ChargeAmount", fmtAmt(line.grossUnitPrice)) + basisQuantity + discount,
+      tag("ram:ChargeAmount", fmtPrice(line.grossUnitPrice)) + basisQuantity + discount,
     );
   }
   agree += tag(
     "ram:NetPriceProductTradePrice",
-    tag("ram:ChargeAmount", fmtAmt(line.unitPrice)) + basisQuantity,
+    tag("ram:ChargeAmount", fmtPrice(line.unitPrice)) + basisQuantity,
   );
 
   const delivery = tag("ram:BilledQuantity", line.quantity.toString(), {

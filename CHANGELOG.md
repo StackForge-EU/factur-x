@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Fixed item prices (BT-146 / BT-148) being rounded to two decimals.** The
+  net and gross `ram:ChargeAmount` now keep up to four decimals, like the
+  price discount (BT-147) already did, so a price of `0.1234` is no longer
+  written as `0.12` next to a line total that was computed from the full
+  price. Amounts (line totals, document totals, VAT) keep two decimals, and
+  whole prices are still written as `150.00`. More than four decimals are
+  rounded (`0.12345` → `0.1235`). (#37)
+
 - **Updated the bundled schemas to Factur-X 1.09.2 / ZUGFeRD 2.5.2**
   (2026-08-04). The only XSD change is in EXTENDED: the line-level VAT type
   and category codes (BT-151-0 / BT-151) became optional, so XML that was
