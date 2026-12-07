@@ -232,7 +232,7 @@ describe("BASIC profile", () => {
     expect(x).not.toContain("Hidden Contact");
   });
 
-  it("never emits an empty <ram:ApplicableHeaderTradeDelivery/> (BR-FX-EN-04)", () => {
+  it("falls back to the issue date without delivery date and billing period", () => {
     const inp = createBasicInput();
     delete inp.delivery;
     delete inp.billingPeriod;
@@ -244,16 +244,34 @@ describe("BASIC profile", () => {
     expect(x).toMatch(/<ram:ApplicableHeaderTradeDelivery>\s*<ram:ActualDeliverySupplyChainEvent>/);
   });
 
-  it("falls back to ActualDeliveryEvent even when billingPeriod is set (BR-FX-EN-04 second conjunct)", () => {
+  it("does not invent a delivery date when billingPeriod is set", () => {
     const inp = createBasicInput();
     delete inp.delivery;
     inp.billingPeriod = { startDate: "2026-05-01", endDate: "2026-05-31" };
     const x = buildXml(inp, Profile.BASIC);
-    // billingPeriod alone satisfies the first conjunct of BR-FX-EN-04 but the
-    // second requires ApplicableHeaderTradeDelivery to be non-empty.
-    expect(x).not.toContain("<ram:ApplicableHeaderTradeDelivery/>");
-    expect(x).toMatch(/<ram:ApplicableHeaderTradeDelivery>\s*<ram:ActualDeliverySupplyChainEvent>/);
+    expect(x).not.toContain("<ram:ActualDeliverySupplyChainEvent>");
     expect(x).toContain("<ram:BillingSpecifiedPeriod>");
+  });
+
+  it("falls back to the issue date when billingPeriod has no dates", () => {
+    const inp = createBasicInput();
+    delete inp.delivery;
+    inp.billingPeriod = {};
+    const x = buildXml(inp, Profile.BASIC);
+    expect(x).toContain("<ram:ActualDeliverySupplyChainEvent>");
+  });
+
+  it("fills the delivery element with the deliver-to address when billingPeriod is set", () => {
+    const inp = createBasicInput();
+    inp.delivery = {
+      location: { line1: "Hauptstraße 6", city: "Weihmichl", postalCode: "84107", country: "DE" },
+    };
+    inp.billingPeriod = { startDate: "2026-05-01", endDate: "2026-05-31" };
+    const x = buildXml(inp, Profile.BASIC);
+    expect(x).not.toContain("<ram:ActualDeliverySupplyChainEvent>");
+    expect(x).toMatch(
+      /<ram:ApplicableHeaderTradeDelivery>\s*<ram:ShipToTradeParty>[\s\S]*?<ram:CountryID>DE</,
+    );
   });
 
   it("emits URIID with @schemeID for electronicAddress (BR-62)", () => {
