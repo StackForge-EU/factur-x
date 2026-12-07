@@ -7,8 +7,8 @@ are **not** distributed with this repository.
 
 Download the official release packages from:
 
-- **ZUGFeRD 2.5 (FeRD, EN/DE):** <https://www.ferd-net.de/publikationen-produkte/publikationen>
-- **Factur-X 1.09 (FNFE-MPE, FR):** <https://fnfe-mpe.org/factur-x/>
+- **ZUGFeRD 2.5.2 (FeRD, EN/DE):** <https://www.ferd-net.de/publikationen-produkte/publikationen>
+- **Factur-X 1.09.2 (FNFE-MPE, FR/EN):** <https://fnfe-mpe.org/factur-x/>
 
 The release packages contain:
 

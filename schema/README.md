@@ -1,6 +1,6 @@
 # Factur-X / ZUGFeRD Schema Files
 
-> **Source:** Factur-X 1.09 / ZUGFeRD 2.5 official specifications (2026-06-10)  
+> **Source:** Factur-X 1.09.2 / ZUGFeRD 2.5.2 official specifications (2026-08-04)  
 > **Reorganized from:** the official `XSD_SCHEMATRON` distribution (filenames normalized; internal `schemaLocation` references rewritten to match)
 
 ---
@@ -26,8 +26,8 @@ The package validates generated XML **against the profile-specific XSD** before 
 
 ## Version
 
-- **Factur-X:** 1.09
-- **ZUGFeRD:** 2.5
+- **Factur-X:** 1.09.2
+- **ZUGFeRD:** 2.5.2
 - **CII:** D22B
 - **Effective:** 2026-05-15 (code lists & validation rules)
 
@@ -38,9 +38,14 @@ The package validates generated XML **against the profile-specific XSD** before 
 > XSD adds only **optional** elements (debited account name, financial adjustment /
 > charges-on-behalf-of-a-third-party, an optional `listID` attribute).
 >
-> The `.sch` (Schematron) and `_codedb.xml` files carry the updated 1.09 code lists
-> and CEN validation rules. They are kept here as reference only — this package
+> 1.09.2 changes one XSD: in EXTENDED, the line-level VAT type and category codes
+> (BT-151-0 / BT-151) become optional.
+>
+> The `.sch` (Schematron), `_codedb.xml` and `_XSLT_*/` files carry the 1.09.2 code
+> lists and validation rules. They are kept here as reference only — this package
 > performs **XSD validation**, not Schematron validation, and ships only `*.xsd`.
+> `cii-d22b/` holds the UN/CEFACT D22B base schema from the original import; it is
+> not shipped either.
 > The per-profile `Factur-X_1.08_*.xlsx` workbooks are legacy human-reference
 > extracts and are not used at runtime.
 
