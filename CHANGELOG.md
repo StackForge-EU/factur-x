@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   EN 16931 has no line-level order number, BASIC's XSD has no such element,
   and the EN 16931 schematron reports it as not used. (#39)
 
+- **Fixed the issue date being written as the delivery date (BT-72) next to
+  an invoicing period (BG-14).** Receivers read BT-72 as the date of supply,
+  so a service billed for February and issued on 1 March claimed a delivery
+  on 1 March. The issue date is now only assumed when the invoice has
+  neither `delivery.date` nor a `billingPeriod` with a date. With only a
+  billing period, `ram:ApplicableHeaderTradeDelivery` can now be empty:
+  PEPPOL-EN16931-R008 and, for German-to-German invoices, BR-FX-DE-04 warn
+  about that, and validators still on Factur-X 1.08 reject it (BR-FX-EN-04).
+  Setting `delivery.location` fills the element and avoids all three. (#38)
+
 ## [1.5.0] — 2026-11-30
 
 - **Added the total VAT amount in the tax currency (BT-111).** A new

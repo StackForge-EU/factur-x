@@ -1012,7 +1012,9 @@ export interface PaymentInput {
  */
 export interface DeliveryInput {
   /**
-   * Actual delivery date.
+   * Actual delivery date. When omitted, BASIC and up write the issue date as
+   * the delivery date unless `billingPeriod` (BG-14) is set; prepayment
+   * invoices (386) never get one.
    * @see EN 16931 BT-72
    */
   date?: string;

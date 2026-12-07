@@ -533,16 +533,18 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
     }
   }
 
-  // BR-FX-EN-04 / PEPPOL-EN16931-R008: the schematron has two conjuncts —
-  // (a) a delivery date OR billing period must exist somewhere, AND
-  // (b) ApplicableHeaderTradeDelivery itself must contain ActualDeliveryEvent
-  //     OR have non-whitespace text content.
-  // BillingSpecifiedPeriod sits under Settlement, so it satisfies (a) but not
-  // (b). Always fall back to ActualDeliverySupplyChainEvent from doc.issueDate
-  // so the delivery element is non-empty for non-down-payment invoices.
+  // With neither a delivery date (BT-72) nor an invoicing period (BG-14) the
+  // invoice states no date of supply at all, so the issue date is assumed.
+  // An invoicing period already states it, and an invented BT-72 next to it
+  // would be read as the date of supply. The delivery element may then be
+  // empty: PEPPOL-EN16931-R008 and the German spec-only rule BR-FX-DE-04
+  // (Factur-X 1.09; the 1.08 schematron rule BR-FX-EN-04 failed it) only
+  // warn, and a deliver-to address (BG-15) fills it.
+  const hasBillingPeriod = Boolean(input.billingPeriod?.startDate || input.billingPeriod?.endDate);
   if (
     atLeast(profile, Profile.BASIC) &&
     !hasActualDelivery &&
+    !hasBillingPeriod &&
     typeCode !== DocumentTypeCode.PREPAYMENT_INVOICE
   ) {
     del += tag(
