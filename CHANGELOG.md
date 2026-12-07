@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Updated the bundled schemas to Factur-X 1.09.2 / ZUGFeRD 2.5.2**
+  (2026-08-04). The only XSD change is in EXTENDED: the line-level VAT type
+  and category codes (BT-151-0 / BT-151) became optional, so XML that was
+  valid before stays valid. The reference Schematron, code-list and XSLT
+  files are refreshed too; the XSLTs had still been from 1.08 and reported
+  BR-FX-EN-04, which 1.09 removed. Generated XML is unchanged.
+
 ## [1.5.0] — 2026-11-30
 
 - **Added the total VAT amount in the tax currency (BT-111).** A new
