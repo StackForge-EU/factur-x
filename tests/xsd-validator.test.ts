@@ -406,6 +406,17 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  it("validates EXTENDED XML with a line-level buyer order number", async () => {
+    const input = createExtendedInput();
+    input.lines[0].buyerOrderId = "PO-4711";
+    input.lines[0].buyerOrderLineId = "10";
+    const xml = buildXml(input, Profile.EXTENDED);
+    expect(xml).toContain("<ram:IssuerAssignedID>PO-4711</ram:IssuerAssignedID>");
+    const result = await validateXsd(xml, Profile.EXTENDED, { schemaBasePath });
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
   it("throws when schema file is missing", async () => {
     await expect(
       validateXsd("<xml/>", Profile.EN16931, { schemaBasePath: "/nonexistent/path" }),

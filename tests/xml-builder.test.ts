@@ -1010,6 +1010,36 @@ describe("Untested XML elements", () => {
     expect(xml).toContain("LINE-REF-1");
   });
 
+  it("writes the line buyerOrderId before LineID at EXTENDED", () => {
+    const input = createEn16931Input({
+      lines: [
+        { ...createEn16931Input().lines![0], buyerOrderId: "PO-4711", buyerOrderLineId: "10" },
+      ],
+    });
+    const xml = buildXml(input, Profile.EXTENDED);
+    expect(xml).toContain(
+      "<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>PO-4711</ram:IssuerAssignedID><ram:LineID>10</ram:LineID></ram:BuyerOrderReferencedDocument>",
+    );
+  });
+
+  it("drops the line buyerOrderId below EXTENDED", () => {
+    const line = createEn16931Input().lines![0];
+    const withLineId = buildXml(
+      createEn16931Input({ lines: [{ ...line, buyerOrderId: "PO-4711", buyerOrderLineId: "10" }] }),
+      Profile.EN16931,
+    );
+    expect(withLineId).not.toContain("PO-4711");
+    expect(withLineId).toContain(
+      "<ram:BuyerOrderReferencedDocument><ram:LineID>10</ram:LineID></ram:BuyerOrderReferencedDocument>",
+    );
+
+    const orderIdOnly = buildXml(
+      createEn16931Input({ lines: [{ ...line, buyerOrderId: "PO-4711" }] }),
+      Profile.EN16931,
+    );
+    expect(orderIdOnly).not.toContain("BuyerOrderReferencedDocument");
+  });
+
   it("includes note subjectCode", () => {
     const input = createBasicWlInput({
       document: {

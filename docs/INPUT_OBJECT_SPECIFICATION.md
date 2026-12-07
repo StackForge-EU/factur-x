@@ -111,6 +111,15 @@ block is written for MINIMUM.
 | `standardIdentifier`    | `IdentifierWithSchemeInput?` | BT-157 |       |    ✅    |
 | `sellerAssignedId`      | `string?`                    | BT-155 |       |    ✅    |
 | `buyerAssignedId`       | `string?`                    | BT-156 |       |    ✅    |
+| `buyerOrderLineId`      | `string?`                    | BT-132 |       |    ✅    |
+| `buyerOrderId`          | `string?`                    | –      |       |          |
+
+`buyerOrderLineId` is the line of the buyer's order (`ram:LineID`).
+`buyerOrderId` is the order number for this line (`ram:IssuerAssignedID`,
+written before `ram:LineID` in the line's `ram:BuyerOrderReferencedDocument`)
+and is written for EXTENDED only. EN 16931 has no line-level order number, so
+below EXTENDED, XRechnung included, the field is dropped; use the header order
+reference there (BT-13, a `references` entry with `type: "order"`).
 
 ### InvoiceTotalsInput
 

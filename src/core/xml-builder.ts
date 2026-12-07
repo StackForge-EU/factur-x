@@ -213,12 +213,16 @@ function buildLineItem(line: InvoiceLineInput, profile: Profile): string {
   if (line.manufacturer && atLeast(profile, Profile.EXTENDED))
     prod += tag("ram:ManufacturerTradeParty", buildParty(line.manufacturer, profile));
 
-  let agree = "";
+  // Line-level buyer order reference. EN 16931 only knows the order line
+  // (BT-132, LineID); the order number itself (IssuerAssignedID) is
+  // EXTENDED-only: BASIC's XSD lacks the element and the EN 16931 schematron
+  // reports it as not used. IssuerAssignedID precedes LineID in the XSD.
+  let orderRef = "";
+  if (line.buyerOrderId && atLeast(profile, Profile.EXTENDED))
+    orderRef += tag("ram:IssuerAssignedID", escapeXml(line.buyerOrderId));
   if (line.buyerOrderLineId && atLeast(profile, Profile.EN16931))
-    agree += tag(
-      "ram:BuyerOrderReferencedDocument",
-      tag("ram:LineID", escapeXml(line.buyerOrderLineId)),
-    );
+    orderRef += tag("ram:LineID", escapeXml(line.buyerOrderLineId));
+  let agree = orderRef ? tag("ram:BuyerOrderReferencedDocument", orderRef) : "";
   // BT-149/BT-150: BasisQuantity must follow ChargeAmount in TradePriceType.
   // BT-150 defaults to the line's unit (EN 16931 requires it to equal BT-130).
   const unitCode = line.unitCode ?? UnitCode.UNIT;
