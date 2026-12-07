@@ -91,6 +91,12 @@ interface FacturXInvoiceInput {
 two — with both, the CEN rule CII-SR-449 warns. Nothing of the delivery
 block is written for MINIMUM.
 
+Without `date`, BASIC and up write the issue date as the delivery date
+(BT-72), unless `billingPeriod` (BG-14) has a start or end date; prepayment
+invoices (386) get none. A billing period alone leaves the delivery block
+empty, which PEPPOL-EN16931-R008 and, for German-to-German invoices,
+BR-FX-DE-04 report as warnings. `location` fills it.
+
 ### InvoiceLineInput
 
 | Field                   | Type                         | BT     | BASIC | EN 16931 |
