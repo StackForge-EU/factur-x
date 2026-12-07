@@ -24,6 +24,17 @@ export function roundHalfUp(n: number): number {
 }
 
 /**
+ * Rounds a price-level amount (BT-146..BT-149 family) to four decimals, half
+ * away from zero, with the same binary floating-point correction as
+ * {@link toCents}: `0.12355` becomes `0.1236`, where `toFixed(4)` gives
+ * `0.1235`.
+ */
+export function roundPrice(n: number): number {
+  const tenThousandths = Math.round(Number((Math.abs(n) * 10000).toPrecision(15)));
+  return (n < 0 ? -tenThousandths : tenThousandths) / 10000;
+}
+
+/**
  * Derives the invoice line net amount (BT-131) for lines that omit
  * `lineTotal`: invoiced quantity (BT-129) × net unit price (BT-146), divided
  * by the price base quantity (BT-149) when the price covers more than one

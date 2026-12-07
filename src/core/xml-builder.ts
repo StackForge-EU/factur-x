@@ -15,7 +15,7 @@ import type {
 import { Profile, Flavor, PROFILE_URNS, XRECHNUNG_PROFILE_URN } from "../flavors/constants";
 
 import { resolveTypeCode } from "../flavors/registry";
-import { deriveLineNet, roundHalfUp } from "./rounding";
+import { deriveLineNet, roundHalfUp, roundPrice } from "./rounding";
 
 // ---------------------------------------------------------------------------
 // Profile level comparison
@@ -75,13 +75,16 @@ function fmtAmt(n: number): string {
  * decimals, keeping up to four when the value carries more precision —
  * EN 16931 does not cap unit-price amounts at two decimals, and sub-cent
  * prices and discounts (e.g. 10 % off a 0.25 price) are common in practice.
- * Precision beyond four decimals is rounded away: `0.12345` becomes `0.1235`.
+ * Precision beyond four decimals is rounded half away from zero with
+ * {@link roundPrice}: `0.12345` becomes `0.1235` and `0.12355` becomes `0.1236`.
  */
 function fmtPrice(n: number): string {
   if (!Number.isFinite(n)) {
     throw new Error(`Invalid amount value: ${n}. Expected a finite number.`);
   }
-  return n.toFixed(4).replace(/(\.\d{2}\d*?)0+$/, "$1");
+  return roundPrice(n)
+    .toFixed(4)
+    .replace(/(\.\d{2}\d*?)0+$/, "$1");
 }
 
 function tag(name: string, content: string, attrs?: Record<string, string>): string {

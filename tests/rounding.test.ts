@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { roundHalfUp, toCents } from "../src/core/rounding";
+import { roundHalfUp, roundPrice, toCents } from "../src/core/rounding";
 
 describe("roundHalfUp", () => {
   it("rounds half cents up despite binary float noise", () => {
@@ -28,5 +28,19 @@ describe("toCents", () => {
   it("returns integer cents", () => {
     expect(toCents(76.475)).toBe(7648);
     expect(toCents(999999999.995)).toBe(100000000000);
+  });
+});
+
+describe("roundPrice", () => {
+  it("rounds to four decimals, half away from zero", () => {
+    expect(roundPrice(0.12355)).toBe(0.1236);
+    expect(roundPrice(0.12345)).toBe(0.1235);
+    expect(roundPrice(1.00005)).toBe(1.0001);
+    expect(roundPrice(-0.12355)).toBe(-0.1236);
+  });
+
+  it("leaves prices with up to four decimals unchanged", () => {
+    expect(roundPrice(0.1234)).toBe(0.1234);
+    expect(roundPrice(150)).toBe(150);
   });
 });

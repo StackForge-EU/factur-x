@@ -460,6 +460,13 @@ describe("Item price precision (BT-146/BT-148)", () => {
     expect(xml).toContain("<ram:ChargeAmount>0.1235</ram:ChargeAmount>");
   });
 
+  it("rounds a fifth decimal of 5 up, half away from zero", () => {
+    const input = createEn16931Input();
+    input.lines[0] = { ...input.lines[0], unitPrice: 0.12355 };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ChargeAmount>0.1236</ram:ChargeAmount>");
+  });
+
   it("keeps whole prices at two decimals (output unchanged)", () => {
     const xml = buildXml(createEn16931Input(), Profile.EN16931);
     expect(xml).toContain("<ram:ChargeAmount>150.00</ram:ChargeAmount>");
