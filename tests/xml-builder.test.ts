@@ -420,6 +420,59 @@ describe("Item price discount (BT-147)", () => {
   });
 });
 
+describe("Item price precision (BT-146/BT-148)", () => {
+  it("writes a sub-cent net price at four decimals while the line total keeps two", () => {
+    const input = createEn16931Input();
+    input.lines[0] = { ...input.lines[0], quantity: 1000, unitPrice: 0.1234 };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain(
+      "<ram:NetPriceProductTradePrice><ram:ChargeAmount>0.1234</ram:ChargeAmount></ram:NetPriceProductTradePrice>",
+    );
+    expect(xml).toContain(
+      "<ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>123.40</ram:LineTotalAmount>",
+    );
+  });
+
+  it("writes a sub-cent gross price and its discount at four decimals", () => {
+    const input = createEn16931Input();
+    input.lines[0] = {
+      ...input.lines[0],
+      unitPrice: 0.25,
+      grossUnitPrice: 0.2575,
+      priceDiscount: 0.0075,
+    };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain(
+      "<ram:GrossPriceProductTradePrice><ram:ChargeAmount>0.2575</ram:ChargeAmount>" +
+        "<ram:AppliedTradeAllowanceCharge>" +
+        "<ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator>" +
+        "<ram:ActualAmount>0.0075</ram:ActualAmount>",
+    );
+    expect(xml).toContain(
+      "<ram:NetPriceProductTradePrice><ram:ChargeAmount>0.25</ram:ChargeAmount></ram:NetPriceProductTradePrice>",
+    );
+  });
+
+  it("rounds a price beyond four decimals", () => {
+    const input = createEn16931Input();
+    input.lines[0] = { ...input.lines[0], unitPrice: 0.12345 };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ChargeAmount>0.1235</ram:ChargeAmount>");
+  });
+
+  it("rounds a fifth decimal of 5 up, half away from zero", () => {
+    const input = createEn16931Input();
+    input.lines[0] = { ...input.lines[0], unitPrice: 0.12355 };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ChargeAmount>0.1236</ram:ChargeAmount>");
+  });
+
+  it("keeps whole prices at two decimals (output unchanged)", () => {
+    const xml = buildXml(createEn16931Input(), Profile.EN16931);
+    expect(xml).toContain("<ram:ChargeAmount>150.00</ram:ChargeAmount>");
+  });
+});
+
 describe("Total VAT amount in tax currency (BT-111)", () => {
   it("emits a second TaxTotalAmount in the tax currency right after the first", () => {
     const input = createEn16931Input();

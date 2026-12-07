@@ -170,6 +170,22 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  it("validates EN16931 XML with four-decimal item prices (BT-146/BT-148)", async () => {
+    const input = createEn16931Input();
+    input.lines[0] = {
+      ...input.lines[0],
+      quantity: 1000,
+      unitPrice: 0.1234,
+      grossUnitPrice: 0.1299,
+      priceDiscount: 0.0065,
+    };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ChargeAmount>0.1234</ram:ChargeAmount>");
+    const result = await validateXsd(xml, Profile.EN16931, { schemaBasePath });
+    expect(result.valid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
   it("validates EN16931 XML with the VAT total in a tax currency (BT-6/BT-111)", async () => {
     const input = createEn16931Input();
     input.totals = {
