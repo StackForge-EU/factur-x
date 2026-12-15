@@ -457,6 +457,35 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  it.each([
+    ["BASIC", Profile.BASIC, createBasicInput],
+    ["EN16931", Profile.EN16931, createEn16931Input],
+    ["EXTENDED", Profile.EXTENDED, createExtendedInput],
+  ] as const)(
+    "validates %s XML with invoice line periods (BG-26)",
+    async (_name, profile, create) => {
+      const periods = [
+        { startDate: "2025-01-01", endDate: "2025-01-31" },
+        { startDate: "2025-01-15" },
+        { endDate: "2025-01-31" },
+      ];
+      const base = create();
+      const xml = buildXml(
+        create({
+          lines: base.lines!.map((line, i) => ({
+            ...line,
+            billingPeriod: periods[i % periods.length],
+          })),
+        }),
+        profile,
+      );
+      expect(xml).toContain("<ram:BillingSpecifiedPeriod><ram:StartDateTime>");
+      const result = await validateXsd(xml, profile, { schemaBasePath });
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+    },
+  );
+
   it("throws when schema file is missing", async () => {
     await expect(
       validateXsd("<xml/>", Profile.EN16931, { schemaBasePath: "/nonexistent/path" }),

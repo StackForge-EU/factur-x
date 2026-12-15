@@ -842,6 +842,16 @@ export interface InvoiceLineInput {
   buyerOrderIssueDate?: string;
 
   /**
+   * Invoice line period: the period this line covers, for example one month
+   * of a subscription. At least one of `startDate` (BT-134) and `endDate`
+   * (BT-135) must be set (BR-CO-20); a period with neither is left out. If
+   * both are set, the end must not be before the start (BR-30).
+   * @see EN 16931 BG-26 / BT-134 / BT-135
+   * @since BASIC
+   */
+  billingPeriod?: BillingPeriodInput;
+
+  /**
    * Product manufacturer of this line item. Uses the standard trade-party
    * shape; only id/globalId (BT-X-600), name (BT-X-598), and postal address
    * (BG-X-93) are typically relevant.
@@ -1267,9 +1277,10 @@ export interface DocumentReferenceInput {
 // ---------------------------------------------------------------------------
 
 /**
- * Billing/invoicing period.
+ * Billing/invoicing period, used for the invoice (BG-14) and for an invoice
+ * line (BG-26).
  *
- * @see EN 16931 BG-14
+ * @see EN 16931 BG-14, BG-26
  * @since BASIC_WL
  */
 export interface BillingPeriodInput {

@@ -280,6 +280,17 @@ function buildLineItem(line: InvoiceLineInput, profile: Profile): string {
       tx += tag("ram:RateApplicablePercent", line.vatRatePercent.toString());
     settle += tag("ram:ApplicableTradeTax", tx);
   }
+  // Invoice line period (BG-26). Lines are only written from BASIC, and the
+  // BASIC, EN16931 and EXTENDED XSDs all allow it; LineTradeSettlementType
+  // places BillingSpecifiedPeriod right after ApplicableTradeTax. A period
+  // without either date is left out: BR-CO-20 requires at least one.
+  const period = line.billingPeriod;
+  if (period?.startDate || period?.endDate) {
+    let bp = "";
+    if (period.startDate) bp += dateEl("ram:StartDateTime", period.startDate);
+    if (period.endDate) bp += dateEl("ram:EndDateTime", period.endDate);
+    settle += tag("ram:BillingSpecifiedPeriod", bp);
+  }
   const lineTotal = line.lineTotal ?? deriveLineNet(line);
   settle += tag(
     "ram:SpecifiedTradeSettlementLineMonetarySummation",

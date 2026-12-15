@@ -120,6 +120,7 @@ BR-FX-DE-04 report as warnings. `location` fills it.
 | `buyerOrderLineId`      | `string?`                    | BT-132 |       |    ✅    |
 | `buyerOrderId`          | `string?`                    | –      |       |          |
 | `buyerOrderIssueDate`   | `string?`                    | –      |       |          |
+| `billingPeriod`         | `BillingPeriodInput?`        | BG-26  |  ✅   |    ✅    |
 
 `buyerOrderLineId` is the line of the buyer's order (`ram:LineID`).
 `buyerOrderId` is the order number for this line (`ram:IssuerAssignedID`,
@@ -130,6 +131,12 @@ reference there (BT-13, a `references` entry with `type: "order"`).
 `buyerOrderIssueDate` is the date of that order (`YYYY-MM-DD`, written as
 `ram:FormattedIssueDateTime` after `ram:LineID`). It is EXTENDED-only as well:
 EN 16931 has no order date, so the field is dropped below EXTENDED.
+`billingPeriod` is the period the line covers (BT-134 `startDate`, BT-135
+`endDate`), written as `ram:BillingSpecifiedPeriod` in the line's
+`ram:SpecifiedLineTradeSettlement`, after `ram:ApplicableTradeTax`. It is
+written in every profile that has lines (BASIC, EN 16931, EXTENDED and
+XRechnung). Set at least one date (BR-CO-20); a period with neither is left
+out.
 
 ### InvoiceTotalsInput
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Added an invoice line period (BG-26).** A new optional `billingPeriod`
+  field on `InvoiceLineInput` takes the same `{ startDate, endDate }` shape as
+  the invoice period and writes `ram:BillingSpecifiedPeriod` with
+  `ram:StartDateTime` (BT-134) and `ram:EndDateTime` (BT-135) into the line's
+  `ram:SpecifiedLineTradeSettlement`, after `ram:ApplicableTradeTax`. It is
+  written in every profile that has lines (BASIC, EN16931, EXTENDED and
+  XRechnung). A period with neither date is left out (BR-CO-20).
+
 ## [1.7.0] — 2026-12-15
 
 - **Fixed reference dates that EN 16931 rejects.** An `issueDate` on an
