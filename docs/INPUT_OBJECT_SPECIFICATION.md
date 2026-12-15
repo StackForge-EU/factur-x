@@ -187,8 +187,8 @@ Reference type mapping:
 `"preceding"` invoice it is BT-26 and is written from BASIC WL. For `"order"`,
 `"contract"`, `"seller-order"` and `"despatch"` it is written at EXTENDED
 only: EN 16931 has no date for those references and its rule CII-DT-027
-rejects one. Below EXTENDED, XRechnung included, the date is dropped and the
-reference keeps its ID. A `"project"` reference has no date.
+rejects one. Below EXTENDED, XRechnung included, only the date is left out. A
+`"project"` reference has no date.
 
 ---
 
