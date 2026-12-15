@@ -834,6 +834,14 @@ export interface InvoiceLineInput {
   buyerOrderId?: string;
 
   /**
+   * Issue date of the buyer order this line belongs to (`YYYY-MM-DD`).
+   * Dropped below EXTENDED (and so for XRechnung): EN 16931 has no order date.
+   * @see Factur-X EXTENDED line BuyerOrderReferencedDocument/FormattedIssueDateTime
+   * @since EXTENDED
+   */
+  buyerOrderIssueDate?: string;
+
+  /**
    * Product manufacturer of this line item. Uses the standard trade-party
    * shape; only id/globalId (BT-X-600), name (BT-X-598), and postal address
    * (BG-X-93) are typically relevant.
@@ -1238,7 +1246,12 @@ export interface DocumentReferenceInput {
    */
   type?: "order" | "contract" | "despatch" | "preceding" | "seller-order" | "project";
 
-  /** Issue date of the referenced document */
+  /**
+   * Issue date of the referenced document (`YYYY-MM-DD`). Written for
+   * `"preceding"` invoices (BT-26) from BASIC WL. For `"order"`, `"contract"`,
+   * `"seller-order"` and `"despatch"` it is written at EXTENDED only: EN 16931
+   * has no date for those references, and its rules reject one.
+   */
   issueDate?: string;
 
   /**
