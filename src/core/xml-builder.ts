@@ -220,12 +220,16 @@ function buildLineItem(line: InvoiceLineInput, profile: Profile): string {
   // Line-level buyer order reference. EN 16931 only knows the order line
   // (BT-132, LineID); the order number itself (IssuerAssignedID) is
   // EXTENDED-only: BASIC's XSD lacks the element and the EN 16931 schematron
-  // reports it as not used. IssuerAssignedID precedes LineID in the XSD.
+  // reports it as not used. The order date is EXTENDED-only for the same
+  // reason. ReferencedDocumentType orders IssuerAssignedID, LineID, then
+  // FormattedIssueDateTime.
   let orderRef = "";
   if (line.buyerOrderId && atLeast(profile, Profile.EXTENDED))
     orderRef += tag("ram:IssuerAssignedID", escapeXml(line.buyerOrderId));
   if (line.buyerOrderLineId && atLeast(profile, Profile.EN16931))
     orderRef += tag("ram:LineID", escapeXml(line.buyerOrderLineId));
+  if (line.buyerOrderIssueDate && atLeast(profile, Profile.EXTENDED))
+    orderRef += dateEl("ram:FormattedIssueDateTime", line.buyerOrderIssueDate);
   let agree = orderRef ? tag("ram:BuyerOrderReferencedDocument", orderRef) : "";
   // BT-149/BT-150: BasisQuantity must follow ChargeAmount in TradePriceType.
   // BT-150 defaults to the line's unit (EN 16931 requires it to equal BT-130).
@@ -478,9 +482,15 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
   if (input.references && atLeast(profile, Profile.BASIC_WL)) {
     const refsOfType = (type: DocumentReferenceInput["type"]) =>
       input.references!.filter((ref) => (ref.type ?? "order") === type);
+    // The order, contract and seller-order dates exist only in EXTENDED: EN 16931
+    // has no date for BT-12, BT-13 or BT-14, so CEN rule CII-DT-027 rejects a
+    // FormattedIssueDateTime there (fatal in KoSIT, so in XRechnung too) and the
+    // Factur-X BASIC WL to EN16931 schematrons mark it as not used.
     const refDoc = (ref: DocumentReferenceInput) =>
       tag("ram:IssuerAssignedID", escapeXml(ref.id)) +
-      (ref.issueDate ? dateEl("ram:FormattedIssueDateTime", ref.issueDate) : "");
+      (ref.issueDate && atLeast(profile, Profile.EXTENDED)
+        ? dateEl("ram:FormattedIssueDateTime", ref.issueDate)
+        : "");
 
     if (atLeast(profile, Profile.EN16931))
       for (const ref of refsOfType("seller-order"))
@@ -531,7 +541,10 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
     for (const ref of input.references) {
       if (ref.type === "despatch") {
         let inner = tag("ram:IssuerAssignedID", escapeXml(ref.id));
-        if (ref.issueDate) inner += dateEl("ram:FormattedIssueDateTime", ref.issueDate);
+        // Like the order date: EN 16931 has no despatch advice date (BT-16 is
+        // an identifier only), so it is written at EXTENDED alone.
+        if (ref.issueDate && atLeast(profile, Profile.EXTENDED))
+          inner += dateEl("ram:FormattedIssueDateTime", ref.issueDate);
         del += tag("ram:DespatchAdviceReferencedDocument", inner);
       }
     }

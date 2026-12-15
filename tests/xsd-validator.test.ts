@@ -283,6 +283,30 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  it("validates EXTENDED XML with dated references and a dated line order", async () => {
+    const base = createExtendedInput();
+    const xml = buildXml(
+      createExtendedInput({
+        references: [
+          { id: "PO-4711", type: "order", issueDate: "2025-03-14" },
+          { id: "CT-2025-010", type: "contract", issueDate: "2025-01-15" },
+          { id: "SO-0815", type: "seller-order", issueDate: "2025-02-01" },
+          { id: "DA-2025-002", type: "despatch", issueDate: "2025-05-20" },
+        ],
+        lines: base.lines!.map((line, i) => ({
+          ...line,
+          buyerOrderId: `PO-${4711 + i}`,
+          buyerOrderLineId: `${(i + 1) * 10}`,
+          buyerOrderIssueDate: "2025-03-14",
+        })),
+      }),
+      Profile.EXTENDED,
+    );
+    const result = await validateXsd(xml, Profile.EXTENDED, { schemaBasePath });
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
+  });
+
   it("validates valid EXTENDED XML", async () => {
     const xml = buildXml(createExtendedInput(), Profile.EXTENDED);
     const result = await validateXsd(xml, Profile.EXTENDED, { schemaBasePath });

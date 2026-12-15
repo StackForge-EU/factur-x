@@ -8,6 +8,7 @@ import {
   createBasicInput,
   createEn16931Input,
   createExtendedInput,
+  createXRechnungInput,
 } from "./helpers";
 
 describe("escapeXml", () => {
@@ -777,14 +778,14 @@ describe("Reference types", () => {
     expect(xml).toContain("DA-2025-001");
   });
 
-  it("handles despatch reference with issueDate", () => {
-    const input = createBasicWlInput({
+  it("handles despatch reference with issueDate at EXTENDED", () => {
+    const input = createExtendedInput({
       references: [{ id: "DA-2025-002", type: "despatch", issueDate: "2025-05-20" }],
     });
-    const xml = buildXml(input, Profile.BASIC_WL);
-    expect(xml).toContain("DespatchAdviceReferencedDocument");
-    expect(xml).toContain("DA-2025-002");
-    expect(xml).toContain("20250520");
+    const xml = buildXml(input, Profile.EXTENDED);
+    expect(xml).toContain(
+      '<ram:DespatchAdviceReferencedDocument><ram:IssuerAssignedID>DA-2025-002</ram:IssuerAssignedID><ram:FormattedIssueDateTime><qdt:DateTimeString format="102">20250520</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:DespatchAdviceReferencedDocument>',
+    );
   });
 
   it("handles contract reference type", () => {
@@ -1109,6 +1110,37 @@ describe("Untested XML elements", () => {
       Profile.EN16931,
     );
     expect(orderIdOnly).not.toContain("BuyerOrderReferencedDocument");
+  });
+
+  it("writes the line buyer order date after LineID at EXTENDED", () => {
+    const input = createEn16931Input({
+      lines: [
+        {
+          ...createEn16931Input().lines![0],
+          buyerOrderId: "PO-4711",
+          buyerOrderLineId: "10",
+          buyerOrderIssueDate: "2025-03-14",
+        },
+      ],
+    });
+    const xml = buildXml(input, Profile.EXTENDED);
+    expect(xml).toContain(
+      '<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>PO-4711</ram:IssuerAssignedID><ram:LineID>10</ram:LineID><ram:FormattedIssueDateTime><qdt:DateTimeString format="102">20250314</qdt:DateTimeString></ram:FormattedIssueDateTime></ram:BuyerOrderReferencedDocument>',
+    );
+  });
+
+  it("drops the line buyer order date below EXTENDED", () => {
+    const line = createEn16931Input().lines![0];
+    const xml = buildXml(
+      createEn16931Input({
+        lines: [{ ...line, buyerOrderLineId: "10", buyerOrderIssueDate: "2025-03-14" }],
+      }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(
+      "<ram:BuyerOrderReferencedDocument><ram:LineID>10</ram:LineID></ram:BuyerOrderReferencedDocument>",
+    );
+    expect(xml).not.toContain("20250314");
   });
 
   it("includes note subjectCode", () => {
@@ -1485,5 +1517,53 @@ describe("SpecifiedTradeSettlementPaymentMeans child ordering", () => {
     expect(typeCodeIdx).toBeGreaterThan(-1);
     const debtorIdx = xml.indexOf("<ram:PayerPartyDebtorFinancialAccount>");
     expect(debtorIdx).toBeGreaterThan(typeCodeIdx);
+  });
+});
+
+describe("Header reference dates per profile", () => {
+  // EN 16931 has no date for the order (BT-13), contract (BT-12), seller order
+  // (BT-14) or despatch advice (BT-16) references: CEN rule CII-DT-027 rejects
+  // a FormattedIssueDateTime on them, and the Factur-X schematrons below
+  // EXTENDED mark it as not used. The preceding invoice date (BT-26) is part
+  // of EN 16931 and stays.
+  const dated = [
+    { id: "PO-4711", type: "order", issueDate: "2025-03-14" },
+    { id: "CT-2025-010", type: "contract", issueDate: "2025-01-15" },
+    { id: "SO-0815", type: "seller-order", issueDate: "2025-02-01" },
+    { id: "DA-2025-002", type: "despatch", issueDate: "2025-05-20" },
+    { id: "INV-PREV-001", type: "preceding", issueDate: "2025-05-01" },
+  ] as const;
+  const dateOf = (iso: string) =>
+    `<ram:FormattedIssueDateTime><qdt:DateTimeString format="102">${iso.replaceAll("-", "")}</qdt:DateTimeString></ram:FormattedIssueDateTime>`;
+
+  it.each([
+    ["BASIC_WL", Profile.BASIC_WL, createBasicWlInput],
+    ["BASIC", Profile.BASIC, createBasicInput],
+    ["EN16931", Profile.EN16931, createEn16931Input],
+  ] as const)("%s writes only the preceding invoice date", (_name, profile, create) => {
+    const xml = buildXml(create({ references: [...dated] }), profile);
+    expect(xml).toContain("<ram:IssuerAssignedID>PO-4711</ram:IssuerAssignedID>");
+    expect(xml).toContain("<ram:IssuerAssignedID>CT-2025-010</ram:IssuerAssignedID>");
+    expect(xml).toContain("<ram:IssuerAssignedID>DA-2025-002</ram:IssuerAssignedID>");
+    expect(xml.match(/<ram:FormattedIssueDateTime>/g)).toHaveLength(1);
+    expect(xml).toContain(dateOf("2025-05-01"));
+  });
+
+  it("XRechnung writes only the preceding invoice date", () => {
+    const xml = buildXml(
+      createXRechnungInput({ references: [...dated] }),
+      Profile.EN16931,
+      Flavor.XRECHNUNG,
+    );
+    expect(xml.match(/<ram:FormattedIssueDateTime>/g)).toHaveLength(1);
+    expect(xml).toContain(dateOf("2025-05-01"));
+  });
+
+  it("EXTENDED writes every reference date", () => {
+    const xml = buildXml(createExtendedInput({ references: [...dated] }), Profile.EXTENDED);
+    for (const ref of dated)
+      expect(xml).toContain(
+        `<ram:IssuerAssignedID>${ref.id}</ram:IssuerAssignedID>${dateOf(ref.issueDate)}`,
+      );
   });
 });
