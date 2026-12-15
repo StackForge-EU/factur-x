@@ -46,6 +46,7 @@ export type {
   PaymentInput,
   DeliveryInput,
   DocumentReferenceInput,
+  AttachedDocumentInput,
   NoteInput,
   TaxRegistrationInput,
   LegalOrganizationInput,

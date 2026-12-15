@@ -106,6 +106,43 @@ function dateEl(wrapper: string, isoDate: string): string {
   return tag(wrapper, tag(child, formatDate(isoDate), { format: "102" }));
 }
 
+/** Base64-encodes bytes without relying on Node's `Buffer`. */
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/**
+ * Children of an additional supporting document (BG-24). CEN rules
+ * CII-DT-015, -021 and -022 allow URIID, Name and AttachmentBinaryObject only
+ * on an AdditionalReferencedDocument with TypeCode 916. ReferencedDocumentType
+ * sequence: IssuerAssignedID, URIID, LineID, TypeCode, Name,
+ * AttachmentBinaryObject, ReferenceTypeCode, FormattedIssueDateTime.
+ */
+function supportingDoc(ref: DocumentReferenceInput, profile: Profile): string {
+  let x = tag("ram:IssuerAssignedID", escapeXml(ref.id));
+  if (ref.uri) x += tag("ram:URIID", escapeXml(ref.uri));
+  x += tag("ram:TypeCode", "916");
+  if (ref.name) x += tag("ram:Name", escapeXml(ref.name));
+  if (ref.attachment) {
+    const { content, mimeCode, filename } = ref.attachment;
+    const data = typeof content === "string" ? content : toBase64(content);
+    // Both attributes are required (CII-DT-105, CII-DT-106); validateInput
+    // reports a missing one, and a missing one is left out rather than empty.
+    const attrs: Record<string, string> = {};
+    if (mimeCode) attrs.mimeCode = mimeCode;
+    if (filename) attrs.filename = filename;
+    x += tag("ram:AttachmentBinaryObject", escapeXml(data), attrs);
+  }
+  // Like the order date: EN 16931 has no supporting document date, and the
+  // EN16931 schematron marks it as not used, so it is written at EXTENDED only.
+  if (ref.issueDate && atLeast(profile, Profile.EXTENDED))
+    x += dateEl("ram:FormattedIssueDateTime", ref.issueDate);
+  return x;
+}
+
 // ---------------------------------------------------------------------------
 // Trade party sub-elements
 // ---------------------------------------------------------------------------
@@ -474,7 +511,7 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
       buildParty(input.sellerTaxRepresentative, profile),
     );
 
-  // Header references (BT-12..BT-14, BT-11). The XSD sequence in
+  // Header references (BT-12..BT-14, BG-24, BT-11). The XSD sequence in
   // HeaderTradeAgreementType is SellerOrder → BuyerOrder → Contract →
   // AdditionalReferencedDocument → SpecifiedProcuringProject, so references
   // are emitted in that order regardless of their position in the input (#23).
@@ -499,6 +536,11 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
       agree += tag("ram:BuyerOrderReferencedDocument", refDoc(ref));
     for (const ref of refsOfType("contract"))
       agree += tag("ram:ContractReferencedDocument", refDoc(ref));
+    // Additional supporting documents (BG-24) exist from EN16931; the BASIC WL
+    // and BASIC schemas have no AdditionalReferencedDocument in the header.
+    if (atLeast(profile, Profile.EN16931))
+      for (const ref of refsOfType("supporting"))
+        agree += tag("ram:AdditionalReferencedDocument", supportingDoc(ref, profile));
     if (atLeast(profile, Profile.EN16931))
       for (const ref of refsOfType("project"))
         agree += tag(
