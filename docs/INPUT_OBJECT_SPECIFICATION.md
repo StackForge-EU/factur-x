@@ -119,6 +119,7 @@ BR-FX-DE-04 report as warnings. `location` fills it.
 | `buyerAssignedId`       | `string?`                    | BT-156 |       |    ✅    |
 | `buyerOrderLineId`      | `string?`                    | BT-132 |       |    ✅    |
 | `buyerOrderId`          | `string?`                    | –      |       |          |
+| `buyerOrderIssueDate`   | `string?`                    | –      |       |          |
 
 `buyerOrderLineId` is the line of the buyer's order (`ram:LineID`).
 `buyerOrderId` is the order number for this line (`ram:IssuerAssignedID`,
@@ -126,6 +127,9 @@ written before `ram:LineID` in the line's `ram:BuyerOrderReferencedDocument`)
 and is written for EXTENDED only. EN 16931 has no line-level order number, so
 below EXTENDED, XRechnung included, the field is dropped; use the header order
 reference there (BT-13, a `references` entry with `type: "order"`).
+`buyerOrderIssueDate` is the date of that order (`YYYY-MM-DD`, written as
+`ram:FormattedIssueDateTime` after `ram:LineID`). It is EXTENDED-only as well:
+EN 16931 has no order date, so the field is dropped below EXTENDED.
 
 ### InvoiceTotalsInput
 
@@ -178,6 +182,13 @@ Reference type mapping:
 - `"preceding"` → `InvoiceReferencedDocument` (BT-25)
 - `"seller-order"` → `SellerOrderReferencedDocument` (BT-14, EN16931+)
 - `"project"` → `SpecifiedProcuringProject` (BT-11, EN16931+)
+
+`issueDate` (`YYYY-MM-DD`) is written as `ram:FormattedIssueDateTime`. For a
+`"preceding"` invoice it is BT-26 and is written from BASIC WL. For `"order"`,
+`"contract"`, `"seller-order"` and `"despatch"` it is written at EXTENDED
+only: EN 16931 has no date for those references and its rule CII-DT-027
+rejects one. Below EXTENDED, XRechnung included, the date is dropped and the
+reference keeps its ID. A `"project"` reference has no date.
 
 ---
 

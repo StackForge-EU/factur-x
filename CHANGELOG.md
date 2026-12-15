@@ -9,12 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Fixed reference dates that EN 16931 rejects.** An `issueDate` on an
   `"order"`, `"contract"`, `"seller-order"` or `"despatch"` reference was
-  written as `ram:FormattedIssueDateTime` at every profile. EN 16931 has no
-  date for those references (BT-12, BT-13, BT-14, BT-16): the CEN rule
-  CII-DT-027 rejects it as fatal, so KoSIT refused such EN 16931 and XRechnung
-  invoices, and the Factur-X BASIC WL to EN16931 schematrons report it as not
-  used. The date is now written at EXTENDED only. The preceding invoice date
-  (BT-26) is part of EN 16931 and is unchanged.
+  written as `ram:FormattedIssueDateTime` in every profile that writes the
+  reference. EN 16931 has no date for those references (BT-12, BT-13, BT-14,
+  BT-16): the CEN rule CII-DT-027 rejects it as fatal, so KoSIT refused such
+  EN 16931 and XRechnung invoices, and the Factur-X BASIC WL to EN16931
+  schematrons report it as not used. The date is now written at EXTENDED only.
+  The preceding invoice date (BT-26) is part of EN 16931 and is unchanged.
 
 - **Added a buyer order date per invoice line.** A new optional
   `buyerOrderIssueDate` field on `InvoiceLineInput` writes
