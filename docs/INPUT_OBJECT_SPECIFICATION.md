@@ -92,9 +92,9 @@ two — with both, the CEN rule CII-SR-449 warns. Nothing of the delivery
 block is written for MINIMUM.
 
 Without `date`, BASIC and up write the issue date as the delivery date
-(BT-72), unless `billingPeriod` (BG-14) has a start or end date; prepayment
-invoices (386) get none. A billing period alone leaves the delivery block
-empty, which PEPPOL-EN16931-R008 and, for German-to-German invoices,
+(BT-72), unless `billingPeriod` (BG-14) or the `billingPeriod` of every line
+(BG-26) has a start or end date; prepayment invoices (386) get none. A billing
+period alone leaves the delivery block empty, which PEPPOL-EN16931-R008 and, for German-to-German invoices,
 BR-FX-DE-04 report as warnings. `location` fills it.
 
 ### InvoiceLineInput
@@ -136,7 +136,10 @@ EN 16931 has no order date, so the field is dropped below EXTENDED.
 `ram:SpecifiedLineTradeSettlement`, after `ram:ApplicableTradeTax`. It is
 written in every profile that has lines (BASIC, EN 16931, EXTENDED and
 XRechnung). Set at least one date (BR-CO-20); a period with neither is left
-out.
+out. With a period on every line, the issue date is not written as the
+delivery date, as with an invoice period. An intra-community supply (VAT
+category `K`) still needs `delivery.date` or the invoice `billingPeriod`
+(BR-IC-11).
 
 ### InvoiceTotalsInput
 

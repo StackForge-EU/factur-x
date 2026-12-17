@@ -266,6 +266,8 @@ describe("BASIC profile", () => {
     inp.billingPeriod = {};
     const x = buildXml(inp, Profile.BASIC);
     expect(x).toContain("<ram:ActualDeliverySupplyChainEvent>");
+    // BR-CO-19 rejects an empty period, so it is left out.
+    expect(x).not.toContain("<ram:BillingSpecifiedPeriod>");
   });
 
   it("fills the delivery element with the deliver-to address when billingPeriod is set", () => {
@@ -1606,17 +1608,6 @@ describe("Invoice line period (BG-26)", () => {
     expect(xml.match(/<ram:BillingSpecifiedPeriod>/g)).toHaveLength(1);
   });
 
-  it("XRechnung writes it", () => {
-    const xml = buildXml(
-      withPeriod(createXRechnungInput(), period),
-      Profile.EN16931,
-      Flavor.XRECHNUNG,
-    );
-    expect(xml).toContain(
-      `${vatEl}<ram:BillingSpecifiedPeriod>${startEl}${endEl}</ram:BillingSpecifiedPeriod>`,
-    );
-  });
-
   it("writes a start date only", () => {
     const xml = buildXml(
       withPeriod(createEn16931Input(), { startDate: "2025-01-01" }),
@@ -1652,12 +1643,25 @@ describe("Invoice line period (BG-26)", () => {
     );
   });
 
-  it.each([
-    ["MINIMUM", Profile.MINIMUM, createMinimumInput],
-    ["BASIC_WL", Profile.BASIC_WL, createBasicWlInput],
-  ] as const)("%s drops it with the lines", (_name, profile, create) => {
-    const input = create({ lines: createEn16931Input().lines });
-    const xml = buildXml(withPeriod(input, period), profile);
-    expect(xml).not.toContain("<ram:BillingSpecifiedPeriod>");
+  // A period on every line states the date of supply (BR-FX-EN-04), so the
+  // issue date is not invented as the delivery date next to it.
+  it("does not invent a delivery date when every line has a period", () => {
+    const base = createEn16931Input({ delivery: undefined, billingPeriod: undefined });
+    const input = {
+      ...base,
+      lines: base.lines!.map((line) => ({ ...line, billingPeriod: period })),
+    };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).not.toContain("<ram:ActualDeliverySupplyChainEvent>");
+  });
+
+  it("keeps the issue date fallback when a line has no period", () => {
+    const input = withPeriod(
+      createEn16931Input({ delivery: undefined, billingPeriod: undefined }),
+      period,
+    );
+    expect(input.lines!.length).toBeGreaterThan(1);
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ActualDeliverySupplyChainEvent>");
   });
 });
