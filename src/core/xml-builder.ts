@@ -1,5 +1,6 @@
 import { UnitCode, DocumentTypeCode } from "../types/input";
 import type {
+  BillingPeriodInput,
   DocumentReferenceInput,
   FacturXInvoiceInput,
   IdentifierWithSchemeInput,
@@ -104,6 +105,40 @@ function dateEl(wrapper: string, isoDate: string): string {
   const child =
     wrapper === "ram:FormattedIssueDateTime" ? "qdt:DateTimeString" : "udt:DateTimeString";
   return tag(wrapper, tag(child, formatDate(isoDate), { format: "102" }));
+}
+
+/** Whether an invoicing period (BG-14) or invoice line period (BG-26) has a date. */
+export function hasPeriodDate(
+  period: BillingPeriodInput | undefined,
+): period is BillingPeriodInput {
+  return Boolean(period?.startDate || period?.endDate);
+}
+
+/**
+ * Whether the invoice states its date of supply without a delivery date
+ * (BT-72): with an invoicing period (BG-14), or with an invoice line period
+ * (BG-26) on every line. These are the options the Factur-X 1.08 rule
+ * BR-FX-EN-04 named next to BT-72.
+ */
+export function statesSupplyPeriod(input: FacturXInvoiceInput): boolean {
+  const lines = input.lines ?? [];
+  return (
+    hasPeriodDate(input.billingPeriod) ||
+    (lines.length > 0 && lines.every((line) => hasPeriodDate(line.billingPeriod)))
+  );
+}
+
+/**
+ * `ram:BillingSpecifiedPeriod` for an invoicing period (BG-14) or an invoice
+ * line period (BG-26). A period with neither date is left out, since BR-CO-19
+ * and BR-CO-20 require at least one.
+ */
+function periodEl(period: BillingPeriodInput | undefined): string {
+  if (!hasPeriodDate(period)) return "";
+  let bp = "";
+  if (period.startDate) bp += dateEl("ram:StartDateTime", period.startDate);
+  if (period.endDate) bp += dateEl("ram:EndDateTime", period.endDate);
+  return tag("ram:BillingSpecifiedPeriod", bp);
 }
 
 // ---------------------------------------------------------------------------
@@ -280,6 +315,10 @@ function buildLineItem(line: InvoiceLineInput, profile: Profile): string {
       tx += tag("ram:RateApplicablePercent", line.vatRatePercent.toString());
     settle += tag("ram:ApplicableTradeTax", tx);
   }
+  // Invoice line period (BG-26). Lines are only written from BASIC, and the
+  // BASIC, EN16931 and EXTENDED XSDs all allow it; LineTradeSettlementType
+  // places BillingSpecifiedPeriod right after ApplicableTradeTax.
+  settle += periodEl(line.billingPeriod);
   const lineTotal = line.lineTotal ?? deriveLineNet(line);
   settle += tag(
     "ram:SpecifiedTradeSettlementLineMonetarySummation",
@@ -550,18 +589,17 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
     }
   }
 
-  // With neither a delivery date (BT-72) nor an invoicing period (BG-14) the
-  // invoice states no date of supply at all, so the issue date is assumed.
-  // An invoicing period already states it, and an invented BT-72 next to it
-  // would be read as the date of supply. The delivery element may then be
-  // empty: PEPPOL-EN16931-R008 and the German spec-only rule BR-FX-DE-04
-  // (Factur-X 1.09; the 1.08 schematron rule BR-FX-EN-04 failed it) only
-  // warn, and a deliver-to address (BG-15) fills it.
-  const hasBillingPeriod = Boolean(input.billingPeriod?.startDate || input.billingPeriod?.endDate);
+  // Without a delivery date (BT-72), an invoicing period (BG-14) or a line
+  // period (BG-26) on every line, the invoice states no date of supply at all,
+  // so the issue date is assumed. A period already states it, and an invented
+  // BT-72 next to it would be read as the date of supply. The delivery element
+  // may then be empty: PEPPOL-EN16931-R008 and the German spec-only rule
+  // BR-FX-DE-04 (Factur-X 1.09; the 1.08 schematron rule BR-FX-EN-04 failed
+  // it) only warn, and a deliver-to address (BG-15) fills it.
   if (
     atLeast(profile, Profile.BASIC) &&
     !hasActualDelivery &&
-    !hasBillingPeriod &&
+    !statesSupplyPeriod(input) &&
     typeCode !== DocumentTypeCode.PREPAYMENT_INVOICE
   ) {
     del += tag(
@@ -631,14 +669,8 @@ export function buildXml(input: FacturXInvoiceInput, profile: Profile, flavor?: 
   if (input.vatBreakdown && atLeast(profile, Profile.BASIC_WL))
     for (const vb of input.vatBreakdown) sett += buildVatBreakdown(vb);
 
-  // Billing period
-  if (input.billingPeriod && atLeast(profile, Profile.BASIC_WL)) {
-    let bp = "";
-    if (input.billingPeriod.startDate)
-      bp += dateEl("ram:StartDateTime", input.billingPeriod.startDate);
-    if (input.billingPeriod.endDate) bp += dateEl("ram:EndDateTime", input.billingPeriod.endDate);
-    sett += tag("ram:BillingSpecifiedPeriod", bp);
-  }
+  // Invoicing period (BG-14)
+  if (atLeast(profile, Profile.BASIC_WL)) sett += periodEl(input.billingPeriod);
 
   // Allowances / charges
   if (input.allowancesCharges && atLeast(profile, Profile.BASIC_WL))

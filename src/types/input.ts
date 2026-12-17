@@ -842,6 +842,17 @@ export interface InvoiceLineInput {
   buyerOrderIssueDate?: string;
 
   /**
+   * Invoice line period: the period this line covers, for example one month
+   * of a subscription. At least one of `startDate` (BT-134) and `endDate`
+   * (BT-135) must be set (BR-CO-20); a period with neither is left out. If
+   * both are set, the end must not be before the start (BR-30). With a period
+   * on every line, the issue date is not written as the delivery date.
+   * @see EN 16931 BG-26 / BT-134 / BT-135
+   * @since BASIC
+   */
+  billingPeriod?: BillingPeriodInput;
+
+  /**
    * Product manufacturer of this line item. Uses the standard trade-party
    * shape; only id/globalId (BT-X-600), name (BT-X-598), and postal address
    * (BG-X-93) are typically relevant.
@@ -1021,8 +1032,8 @@ export interface PaymentInput {
 export interface DeliveryInput {
   /**
    * Actual delivery date. When omitted, BASIC and up write the issue date as
-   * the delivery date unless `billingPeriod` (BG-14) is set; prepayment
-   * invoices (386) never get one.
+   * the delivery date unless `billingPeriod` (BG-14) or a `billingPeriod` on
+   * every line (BG-26) is set; prepayment invoices (386) never get one.
    * @see EN 16931 BT-72
    */
   date?: string;
@@ -1267,9 +1278,10 @@ export interface DocumentReferenceInput {
 // ---------------------------------------------------------------------------
 
 /**
- * Billing/invoicing period.
+ * Billing/invoicing period, used for the invoice (BG-14) and for an invoice
+ * line (BG-26).
  *
- * @see EN 16931 BG-14
+ * @see EN 16931 BG-14, BG-26
  * @since BASIC_WL
  */
 export interface BillingPeriodInput {
@@ -1357,7 +1369,9 @@ export interface FacturXInvoiceInput {
   references?: DocumentReferenceInput[];
 
   /**
-   * Billing/invoicing period.
+   * Billing/invoicing period. Set at least one date (BR-CO-19); a period with
+   * neither is left out. If both are set, the end must not be before the
+   * start (BR-29).
    * @see EN 16931 BG-14
    * @since BASIC_WL
    */

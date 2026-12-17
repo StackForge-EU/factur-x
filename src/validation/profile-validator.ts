@@ -8,9 +8,14 @@
  */
 
 import { Profile, Flavor } from "../flavors/constants";
-import type { FacturXInvoiceInput, IdentifierWithSchemeInput } from "../types/input";
+import { VatCategoryCode } from "../types/input";
+import type {
+  BillingPeriodInput,
+  FacturXInvoiceInput,
+  IdentifierWithSchemeInput,
+} from "../types/input";
 import { deriveLineNet, roundHalfUp, toCents } from "../core/rounding";
-import { escapeXml } from "../core/xml-builder";
+import { escapeXml, hasPeriodDate, statesSupplyPeriod } from "../core/xml-builder";
 
 /** Profile order for cumulative requirement checks */
 const PROFILE_LEVEL: Record<Profile, number> = {
@@ -487,23 +492,62 @@ export function validateInput(
     });
   }
 
-  // BR-FX-EN-04: A non-down-payment invoice must carry a delivery date or
-  // a billing period. Surface this so the caller gets a clear signal rather
-  // than relying on the XML builder's issueDate fallback.
+  // BR-FX-EN-04: A non-down-payment invoice must carry a delivery date, an
+  // invoicing period or a line period on every line. Surface this so the
+  // caller gets a clear signal rather than relying on the XML builder's
+  // issueDate fallback.
   if (req(Profile.BASIC) && input.document) {
     const isPrepayment = input.document.typeCode === "386";
-    if (!isPrepayment) {
-      const hasDeliveryDate = !!input.delivery?.date;
-      const hasBillingPeriod = !!input.billingPeriod;
-      if (!hasDeliveryDate && !hasBillingPeriod) {
+    if (!isPrepayment && !input.delivery?.date && !statesSupplyPeriod(input)) {
+      addError(
+        errors,
+        "delivery.date",
+        "Provide delivery.date, billingPeriod or a billingPeriod on every line (BR-FX-EN-04).",
+        Profile.BASIC,
+      );
+    }
+  }
+
+  // BR-IC-11: an intra-community supply needs its date of supply in the
+  // header, as a delivery date (BT-72) or an invoicing period (BG-14). Line
+  // periods (BG-26) do not count here.
+  if (
+    req(Profile.BASIC_WL) &&
+    input.vatBreakdown?.some((vb) => vb.categoryCode === VatCategoryCode.INTRA_COMMUNITY_SUPPLY) &&
+    !input.delivery?.date &&
+    !hasPeriodDate(input.billingPeriod)
+  ) {
+    addError(
+      errors,
+      "delivery.date",
+      "An intra-community supply (VAT category K) needs delivery.date or billingPeriod (BR-IC-11).",
+      Profile.BASIC_WL,
+    );
+  }
+
+  // BR-29 / BR-30: a period must not end before it starts. Both dates are
+  // YYYY-MM-DD, so they compare as strings.
+  const endsBeforeStart = (period?: BillingPeriodInput) =>
+    !!period?.startDate && !!period.endDate && period.endDate < period.startDate;
+  if (req(Profile.BASIC_WL) && endsBeforeStart(input.billingPeriod)) {
+    addError(
+      errors,
+      "billingPeriod.endDate",
+      "Invoicing period end date (BT-74) must not be before its start date (BT-73) (BR-29).",
+      Profile.BASIC_WL,
+    );
+  }
+  if (req(Profile.BASIC)) {
+    input.lines?.forEach((line, i) => {
+      if (endsBeforeStart(line.billingPeriod)) {
         addError(
           errors,
-          "delivery.date",
-          "Provide delivery.date or billingPeriod (BR-FX-EN-04).",
+          `lines[${i}].billingPeriod.endDate`,
+          "Invoice line period end date (BT-135) must not be before its start date (BT-134) (BR-30).",
           Profile.BASIC,
         );
       }
-    }
+    });
   }
 
   // The CII schema allows each of these header references at most once

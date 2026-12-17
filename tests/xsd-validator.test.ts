@@ -457,6 +457,41 @@ describe("validateXsd", () => {
     expect(result.errors).toHaveLength(0);
   });
 
+  // Every profile with lines, each with a full, a start-only and an end-only
+  // line period (BG-26) on all of its lines.
+  const linePeriodProfiles = [
+    ["BASIC", Profile.BASIC, createBasicInput],
+    ["EN16931", Profile.EN16931, createEn16931Input],
+    ["EXTENDED", Profile.EXTENDED, createExtendedInput],
+  ] as const;
+  const linePeriods = [
+    ["a full", { startDate: "2025-01-01", endDate: "2025-01-31" }],
+    ["a start-only", { startDate: "2025-01-15" }],
+    ["an end-only", { endDate: "2025-01-31" }],
+  ] as const;
+  it.each(
+    linePeriodProfiles.flatMap(([name, profile, create]) =>
+      linePeriods.map(([shape, period]) => [name, shape, profile, create, period] as const),
+    ),
+  )(
+    "validates %s XML with %s invoice line period (BG-26)",
+    async (_name, _shape, profile, create, period) => {
+      const base = create();
+      // No invoice period, so every BillingSpecifiedPeriod is a line period.
+      const xml = buildXml(
+        create({
+          billingPeriod: undefined,
+          lines: base.lines!.map((line) => ({ ...line, billingPeriod: period })),
+        }),
+        profile,
+      );
+      expect(xml.match(/<ram:BillingSpecifiedPeriod>/g)).toHaveLength(base.lines!.length);
+      const result = await validateXsd(xml, profile, { schemaBasePath });
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+    },
+  );
+
   it("throws when schema file is missing", async () => {
     await expect(
       validateXsd("<xml/>", Profile.EN16931, { schemaBasePath: "/nonexistent/path" }),

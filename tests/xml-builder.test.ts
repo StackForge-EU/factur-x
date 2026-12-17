@@ -1,7 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { buildXml, escapeXml } from "../src/core/xml-builder";
 import { Profile, Flavor } from "../src/flavors/constants";
-import { DocumentTypeCode, UnitCode, VatCategoryCode } from "../src/types/input";
+import {
+  DocumentTypeCode,
+  UnitCode,
+  VatCategoryCode,
+  type BillingPeriodInput,
+  type FacturXInvoiceInput,
+} from "../src/types/input";
 import {
   createMinimumInput,
   createBasicWlInput,
@@ -260,6 +266,8 @@ describe("BASIC profile", () => {
     inp.billingPeriod = {};
     const x = buildXml(inp, Profile.BASIC);
     expect(x).toContain("<ram:ActualDeliverySupplyChainEvent>");
+    // BR-CO-19 rejects an empty period, so it is left out.
+    expect(x).not.toContain("<ram:BillingSpecifiedPeriod>");
   });
 
   it("fills the delivery element with the deliver-to address when billingPeriod is set", () => {
@@ -1565,5 +1573,95 @@ describe("Header reference dates per profile", () => {
       expect(xml).toContain(
         `<ram:IssuerAssignedID>${ref.id}</ram:IssuerAssignedID>${dateOf(ref.issueDate)}`,
       );
+  });
+});
+
+describe("Invoice line period (BG-26)", () => {
+  // BT-134 / BT-135 sit in the line's SpecifiedLineTradeSettlement, right after
+  // ApplicableTradeTax (LineTradeSettlementType in the BASIC, EN16931 and
+  // EXTENDED XSDs). Lines are written from BASIC, so MINIMUM and BASIC WL have
+  // nowhere to put it.
+  const period = { startDate: "2025-01-01", endDate: "2025-01-31" };
+  const startEl =
+    '<ram:StartDateTime><udt:DateTimeString format="102">20250101</udt:DateTimeString></ram:StartDateTime>';
+  const endEl =
+    '<ram:EndDateTime><udt:DateTimeString format="102">20250131</udt:DateTimeString></ram:EndDateTime>';
+  const vatEl =
+    "<ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>";
+  const withPeriod = (
+    input: FacturXInvoiceInput,
+    billingPeriod: BillingPeriodInput,
+  ): FacturXInvoiceInput => ({
+    ...input,
+    lines: input.lines!.map((line, i) => (i === 0 ? { ...line, billingPeriod } : line)),
+  });
+
+  it.each([
+    ["BASIC", Profile.BASIC, createBasicInput],
+    ["EN16931", Profile.EN16931, createEn16931Input],
+    ["EXTENDED", Profile.EXTENDED, createExtendedInput],
+  ] as const)("%s writes it after ApplicableTradeTax", (_name, profile, create) => {
+    const xml = buildXml(withPeriod(create(), period), profile);
+    expect(xml).toContain(
+      `<ram:SpecifiedLineTradeSettlement>${vatEl}<ram:BillingSpecifiedPeriod>${startEl}${endEl}</ram:BillingSpecifiedPeriod><ram:SpecifiedTradeSettlementLineMonetarySummation>`,
+    );
+    expect(xml.match(/<ram:BillingSpecifiedPeriod>/g)).toHaveLength(1);
+  });
+
+  it("writes a start date only", () => {
+    const xml = buildXml(
+      withPeriod(createEn16931Input(), { startDate: "2025-01-01" }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(`<ram:BillingSpecifiedPeriod>${startEl}</ram:BillingSpecifiedPeriod>`);
+  });
+
+  it("writes an end date only", () => {
+    const xml = buildXml(
+      withPeriod(createEn16931Input(), { endDate: "2025-01-31" }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(`<ram:BillingSpecifiedPeriod>${endEl}</ram:BillingSpecifiedPeriod>`);
+  });
+
+  it("leaves out a period with neither date (BR-CO-20)", () => {
+    const xml = buildXml(withPeriod(createEn16931Input(), {}), Profile.EN16931);
+    expect(xml).not.toContain("<ram:BillingSpecifiedPeriod>");
+  });
+
+  it("sits next to the invoice period without replacing it", () => {
+    const xml = buildXml(
+      withPeriod(
+        createEn16931Input({ billingPeriod: { startDate: "2025-01-01", endDate: "2025-03-31" } }),
+        period,
+      ),
+      Profile.EN16931,
+    );
+    expect(xml.match(/<ram:BillingSpecifiedPeriod>/g)).toHaveLength(2);
+    expect(xml).toContain(
+      `<ram:BillingSpecifiedPeriod>${startEl}<ram:EndDateTime><udt:DateTimeString format="102">20250331</udt:DateTimeString></ram:EndDateTime></ram:BillingSpecifiedPeriod>`,
+    );
+  });
+
+  // A period on every line states the date of supply (BR-FX-EN-04), so the
+  // issue date is not invented as the delivery date next to it.
+  it("does not invent a delivery date when every line has a period", () => {
+    const base = createEn16931Input({ delivery: undefined, billingPeriod: undefined });
+    const input = {
+      ...base,
+      lines: base.lines!.map((line) => ({ ...line, billingPeriod: period })),
+    };
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).not.toContain("<ram:ActualDeliverySupplyChainEvent>");
+  });
+
+  it("keeps the issue date fallback when a line has no period", () => {
+    const input = withPeriod(
+      createEn16931Input({ delivery: undefined, billingPeriod: undefined }),
+      period,
+    );
+    expect(input.lines!.length).toBeGreaterThan(1);
+    const xml = buildXml(input, Profile.EN16931);
+    expect(xml).toContain("<ram:ActualDeliverySupplyChainEvent>");
   });
 });
