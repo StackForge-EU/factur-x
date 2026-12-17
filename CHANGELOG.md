@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-17
+
 - **Added an invoice line period (BG-26).** A new optional `billingPeriod`
   field on `InvoiceLineInput` takes the same `{ startDate, endDate }` shape as
   the invoice period and writes `ram:BillingSpecifiedPeriod` with
@@ -434,6 +436,7 @@ This element is not expected`. Reordered the three blocks in
 - Deno compatibility test suite
 
 [Unreleased]: https://github.com/StackForge-EU/factur-x/commits/main
+[1.8.0]: https://github.com/StackForge-EU/factur-x/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/StackForge-EU/factur-x/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/StackForge-EU/factur-x/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/StackForge-EU/factur-x/compare/v1.4.7...v1.5.0
