@@ -1114,3 +1114,106 @@ describe("Document reference cardinality", () => {
     expect(result.errors.filter((e) => e.field === "references")).toEqual([]);
   });
 });
+
+describe("Additional supporting documents (BG-24)", () => {
+  const attachment = {
+    content: new TextEncoder().encode("item;qty\nA-1;2\n"),
+    mimeCode: "text/csv",
+    filename: "a.csv",
+  };
+
+  it("accepts a reference, a URI and an attachment", () => {
+    const result = validateInput(
+      createEn16931Input({
+        references: [
+          { id: "DOC-1", type: "supporting", uri: "https://example.com/doc-1" },
+          { id: "DOC-2", type: "supporting", name: "Timesheet", attachment },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    expect(result.errors).toEqual([]);
+  });
+
+  it("BR-52: rejects a supporting document without a reference", () => {
+    const result = validateInput(
+      createEn16931Input({ references: [{ id: " ", type: "supporting" }] }),
+      Profile.EN16931,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.field)).toEqual(["references[0].id"]);
+  });
+
+  it("BR-CL-24: rejects a MIME code EN 16931 does not allow", () => {
+    const result = validateInput(
+      createEn16931Input({
+        references: [
+          { id: "DOC-1", type: "supporting", attachment: { ...attachment, mimeCode: "text/xml" } },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((e) => e.field)).toEqual(["references[0].attachment.mimeCode"]);
+  });
+
+  it("EXTENDED also allows XML and JSON attachments", () => {
+    const references = [
+      { id: "DOC-1", type: "supporting", attachment: { ...attachment, mimeCode: "text/xml" } },
+      { id: "DOC-2", type: "supporting", attachment: { ...attachment, mimeCode: "image/gif" } },
+    ] as const;
+    const result = validateInput(
+      createExtendedInput({ references: [...references] }),
+      Profile.EXTENDED,
+    );
+    expect(result.errors.map((e) => e.field)).toEqual(["references[1].attachment.mimeCode"]);
+  });
+
+  it("CII-DT-105 / CII-DT-106: rejects an attachment without MIME code or filename", () => {
+    const result = validateInput(
+      createEn16931Input({
+        references: [
+          {
+            id: "DOC-1",
+            type: "supporting",
+            attachment: { content: attachment.content, mimeCode: "", filename: "" },
+          },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    expect(result.errors.map((e) => e.field)).toEqual([
+      "references[0].attachment.mimeCode",
+      "references[0].attachment.filename",
+    ]);
+  });
+
+  it("does not check supporting documents below EN16931, where they are not written", () => {
+    const result = validateInput(
+      createBasicInput({ references: [{ id: "", type: "supporting" }] }),
+      Profile.BASIC,
+    );
+    expect(result.valid).toBe(true);
+  });
+
+  it("XRechnung BR-TMP-2: rejects a relative external location", () => {
+    const input = createXRechnungInput({
+      references: [{ id: "DOC-1", type: "supporting", uri: "docs/doc-1.pdf" }],
+    });
+    input.document.businessProcessId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+    const result = validateInput(input, Profile.EN16931, Flavor.XRECHNUNG);
+    expect(result.errors.map((e) => e.field)).toEqual(["references[0].uri"]);
+  });
+
+  it("XRechnung BR-DE-22: rejects two attachments with the same filename", () => {
+    const input = createXRechnungInput({
+      references: [
+        { id: "DOC-1", type: "supporting", attachment },
+        { id: "DOC-2", type: "supporting", attachment },
+      ],
+    });
+    input.document.businessProcessId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+    const result = validateInput(input, Profile.EN16931, Flavor.XRECHNUNG);
+    expect(result.errors.map((e) => e.field)).toEqual(["references[1].attachment.filename"]);
+  });
+});

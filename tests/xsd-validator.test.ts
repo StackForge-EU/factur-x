@@ -307,6 +307,39 @@ describe("validateXsd", () => {
     expect(result.valid).toBe(true);
   });
 
+  it.each([
+    ["EN16931", Profile.EN16931, createEn16931Input],
+    ["EXTENDED", Profile.EXTENDED, createExtendedInput],
+  ] as const)(
+    "validates %s XML with additional supporting documents (BG-24)",
+    async (_name, profile, create) => {
+      const xml = buildXml(
+        create({
+          references: [
+            { id: "PRJ-42", type: "project" },
+            {
+              id: "TS-2025-03",
+              type: "supporting",
+              name: "Timesheet March",
+              issueDate: "2025-03-31",
+              attachment: {
+                content: new TextEncoder().encode("item;qty\nA-1;2\n"),
+                mimeCode: "text/csv",
+                filename: "timesheet.csv",
+              },
+            },
+            { id: "DOC-2", type: "supporting", uri: "https://example.com/doc-2" },
+            { id: "PO-001", type: "order" },
+          ],
+        }),
+        profile,
+      );
+      const result = await validateXsd(xml, profile, { schemaBasePath });
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+    },
+  );
+
   it("validates valid EXTENDED XML", async () => {
     const xml = buildXml(createExtendedInput(), Profile.EXTENDED);
     const result = await validateXsd(xml, Profile.EXTENDED, { schemaBasePath });

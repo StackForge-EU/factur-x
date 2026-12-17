@@ -28,6 +28,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   intra-community supply (VAT category `K`) without a delivery date or invoice
   period (BR-IC-11).
 
+- **Added additional supporting documents (BG-24).** A reference with the new
+  type `"supporting"` writes `ram:AdditionalReferencedDocument` with
+  `ram:TypeCode` 916: `id` is the supporting document reference (BT-122),
+  `name` the description (BT-123), the new `uri` field the external document
+  location (BT-124) and the new `attachment` field the attached document
+  (BT-125), embedded as base64 with its MIME code and filename. The content
+  is given as bytes. `uri` and `attachment` exist only on `"supporting"`
+  references, so setting them on another type is a type error. Supporting
+  documents are written from EN16931, XRechnung included, between the
+  contract reference and the project, the order the schema requires. BASIC WL
+  and BASIC have no such element, so they are dropped there. `validateInput`
+  reports a missing reference (BR-52), a missing or disallowed MIME code
+  (CII-DT-105, BR-CL-24) and a missing filename (CII-DT-106); for XRechnung
+  also a location that is not an absolute URL (BR-TMP-2) and a repeated
+  filename (BR-DE-22).
+
 ## [1.7.0] — 2026-12-15
 
 - **Fixed reference dates that EN 16931 rejects.** An `issueDate` on an

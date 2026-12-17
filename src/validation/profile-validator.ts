@@ -26,6 +26,27 @@ const PROFILE_LEVEL: Record<Profile, number> = {
   EXTENDED: 4,
 };
 
+/** MIME codes allowed for an attached document (BT-125-1), BR-CL-24. */
+const EN16931_MIME_CODES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "text/csv",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.oasis.opendocument.spreadsheet",
+];
+
+/** EXTENDED also allows JSON and XML attachments (Factur-X EXTENDED code list 19). */
+const EXTENDED_MIME_CODES = [
+  ...EN16931_MIME_CODES,
+  "application/json",
+  "application/xml",
+  "text/xml",
+];
+
+/** XRechnung's `XR-URL-REGEX`: a scheme, then a colon. */
+const XR_URL_REGEX = /^[a-zA-Z][a-zA-Z0-9+.-]+:/;
+
 /**
  * Describes a single validation error (missing or invalid required field).
  */
@@ -578,6 +599,51 @@ export function validateInput(
     }
   }
 
+  // Additional supporting documents (BG-24) are written from EN16931.
+  // BR-52: each one needs a reference (BT-122); CEN compares it after
+  // normalize-space. An attachment (BT-125) needs a MIME code (BT-125-1,
+  // CII-DT-105) from the allowed list (BR-CL-24) and a filename (BT-125-2,
+  // CII-DT-106).
+  if (req(Profile.EN16931) && input.references) {
+    const mimeCodes = req(Profile.EXTENDED) ? EXTENDED_MIME_CODES : EN16931_MIME_CODES;
+    input.references.forEach((ref, i) => {
+      if (ref.type !== "supporting") return;
+      if (!escapeXml(ref.id ?? "").trim()) {
+        addError(
+          errors,
+          `references[${i}].id`,
+          "Supporting document reference (BT-122) is required (BR-52).",
+          Profile.EN16931,
+        );
+      }
+      const attachment = ref.attachment;
+      if (!attachment) return;
+      if (!attachment.mimeCode) {
+        addError(
+          errors,
+          `references[${i}].attachment.mimeCode`,
+          "Attached document MIME code (BT-125-1) is required (CII-DT-105).",
+          Profile.EN16931,
+        );
+      } else if (!mimeCodes.includes(attachment.mimeCode)) {
+        addError(
+          errors,
+          `references[${i}].attachment.mimeCode`,
+          `MIME code "${attachment.mimeCode}" is not allowed for an attached document; use one of ${mimeCodes.join(", ")} (BR-CL-24).`,
+          req(Profile.EXTENDED) ? Profile.EXTENDED : Profile.EN16931,
+        );
+      }
+      if (!attachment.filename) {
+        addError(
+          errors,
+          `references[${i}].attachment.filename`,
+          "Attached document filename (BT-125-2) is required (CII-DT-106).",
+          Profile.EN16931,
+        );
+      }
+    });
+  }
+
   // XRechnung-specific (BR-DE / PEPPOL-EN16931). Only applied when the
   // caller asks to emit XRechnung, since pure Factur-X does not require these.
   if (flavor === Flavor.XRECHNUNG) {
@@ -632,6 +698,35 @@ export function validateInput(
         "Buyer electronic address (BT-49) with non-empty schemeID is required for XRechnung (PEPPOL-EN16931-R010 / BR-62).",
         Profile.EN16931,
       );
+    }
+
+    // BR-TMP-2: an external document location (BT-124) must be an absolute
+    // URL with a scheme. BR-DE-22: attachment filenames must be unique.
+    const supporting = (input.references ?? [])
+      .map((ref, i) => [ref, i] as const)
+      .filter(([ref]) => ref.type === "supporting");
+    const filenames = new Set<string>();
+    for (const [ref, i] of supporting) {
+      if (ref.uri && !XR_URL_REGEX.test(ref.uri)) {
+        addError(
+          errors,
+          `references[${i}].uri`,
+          "External document location (BT-124) must be an absolute URL with a scheme (BR-TMP-2).",
+          Profile.EN16931,
+        );
+      }
+      const filename = ref.attachment?.filename;
+      if (filename) {
+        if (filenames.has(filename)) {
+          addError(
+            errors,
+            `references[${i}].attachment.filename`,
+            `Attached document filename "${filename}" is used more than once (BR-DE-22).`,
+            Profile.EN16931,
+          );
+        }
+        filenames.add(filename);
+      }
     }
 
     // BR-DE-19: when payment means is SEPA credit transfer (code 58), the

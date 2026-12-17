@@ -1576,6 +1576,151 @@ describe("Header reference dates per profile", () => {
   });
 });
 
+describe("Additional supporting documents (BG-24)", () => {
+  // "item;qty\nA-1;2\n" as bytes and as base64.
+  const csvBytes = new TextEncoder().encode("item;qty\nA-1;2\n");
+  const csvBase64 = "aXRlbTtxdHkKQS0xOzIK";
+  const timesheet = {
+    id: "TS-2025-03",
+    type: "supporting",
+    name: "Timesheet March",
+    attachment: { content: csvBytes, mimeCode: "text/csv", filename: "timesheet.csv" },
+  } as const;
+
+  it("writes a reference only", () => {
+    const xml = buildXml(
+      createEn16931Input({ references: [{ id: "DOC-1", type: "supporting" }] }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(
+      "<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>DOC-1</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode></ram:AdditionalReferencedDocument>",
+    );
+  });
+
+  it("writes the description and the external location", () => {
+    const xml = buildXml(
+      createEn16931Input({
+        references: [
+          {
+            id: "DOC-2",
+            type: "supporting",
+            name: "Delivery photos",
+            uri: "https://example.com/docs/doc-2?a=1&b=2",
+          },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(
+      "<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>DOC-2</ram:IssuerAssignedID><ram:URIID>https://example.com/docs/doc-2?a=1&amp;b=2</ram:URIID><ram:TypeCode>916</ram:TypeCode><ram:Name>Delivery photos</ram:Name></ram:AdditionalReferencedDocument>",
+    );
+  });
+
+  it("embeds an attachment from bytes as base64", () => {
+    const xml = buildXml(createEn16931Input({ references: [timesheet] }), Profile.EN16931);
+    expect(xml).toContain(
+      `<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>TS-2025-03</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode><ram:Name>Timesheet March</ram:Name><ram:AttachmentBinaryObject mimeCode="text/csv" filename="timesheet.csv">${csvBase64}</ram:AttachmentBinaryObject></ram:AdditionalReferencedDocument>`,
+    );
+  });
+
+  it("encodes an attachment larger than one encoding chunk", () => {
+    const content = Uint8Array.from({ length: 100_000 }, (_, i) => (i * 31) % 256);
+    const xml = buildXml(
+      createEn16931Input({
+        references: [
+          {
+            id: "TS-2025-03",
+            type: "supporting",
+            attachment: { content, mimeCode: "application/pdf", filename: "timesheet.pdf" },
+          },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    expect(xml).toContain(
+      `>${Buffer.from(content).toString("base64")}</ram:AttachmentBinaryObject>`,
+    );
+  });
+
+  it("writes several documents in input order", () => {
+    const xml = buildXml(
+      createEn16931Input({
+        references: [
+          { id: "DOC-A", type: "supporting" },
+          { id: "PO-001", type: "order" },
+          { id: "DOC-B", type: "supporting", uri: "https://example.com/b" },
+          timesheet,
+        ],
+      }),
+      Profile.EN16931,
+    );
+    const ids = [
+      ...xml.matchAll(/<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>([^<]+)</g),
+    ].map((m) => m[1]);
+    expect(ids).toEqual(["DOC-A", "DOC-B", "TS-2025-03"]);
+  });
+
+  it("writes supporting documents in XSD sequence between contract and project (#23)", () => {
+    const xml = buildXml(
+      createEn16931Input({
+        references: [
+          { id: "PRJ-42", type: "project" },
+          { id: "DOC-1", type: "supporting" },
+          { id: "CT-002", type: "contract" },
+          { id: "PO-001", type: "order" },
+          { id: "SO-003", type: "seller-order" },
+        ],
+      }),
+      Profile.EN16931,
+    );
+    const positions = [
+      "SellerOrderReferencedDocument",
+      "BuyerOrderReferencedDocument",
+      "ContractReferencedDocument",
+      "AdditionalReferencedDocument",
+      "SpecifiedProcuringProject",
+    ].map((el) => xml.indexOf(`<ram:${el}>`));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it.each([
+    ["BASIC_WL", Profile.BASIC_WL, createBasicWlInput],
+    ["BASIC", Profile.BASIC, createBasicInput],
+  ] as const)("drops supporting documents at %s", (_name, profile, create) => {
+    const xml = buildXml(
+      create({ references: [timesheet, { id: "PO-001", type: "order" }] }),
+      profile,
+    );
+    expect(xml).not.toContain("AdditionalReferencedDocument");
+    expect(xml).not.toContain("TS-2025-03");
+    expect(xml).toContain("<ram:IssuerAssignedID>PO-001</ram:IssuerAssignedID>");
+  });
+
+  it("writes supporting documents in XRechnung", () => {
+    const xml = buildXml(
+      createXRechnungInput({ references: [timesheet] }),
+      Profile.EN16931,
+      Flavor.XRECHNUNG,
+    );
+    expect(xml).toContain(
+      `<ram:AdditionalReferencedDocument><ram:IssuerAssignedID>TS-2025-03</ram:IssuerAssignedID><ram:TypeCode>916</ram:TypeCode><ram:Name>Timesheet March</ram:Name><ram:AttachmentBinaryObject mimeCode="text/csv" filename="timesheet.csv">${csvBase64}</ram:AttachmentBinaryObject></ram:AdditionalReferencedDocument>`,
+    );
+  });
+
+  it("writes the document date at EXTENDED only, after the attachment", () => {
+    const dated = { ...timesheet, issueDate: "2025-03-31" };
+    const date =
+      '<ram:FormattedIssueDateTime><qdt:DateTimeString format="102">20250331</qdt:DateTimeString></ram:FormattedIssueDateTime>';
+    const ext = buildXml(createExtendedInput({ references: [dated] }), Profile.EXTENDED);
+    expect(ext).toContain(
+      `</ram:AttachmentBinaryObject>${date}</ram:AdditionalReferencedDocument>`,
+    );
+    const en = buildXml(createEn16931Input({ references: [dated] }), Profile.EN16931);
+    expect(en).not.toContain("FormattedIssueDateTime");
+  });
+});
+
 describe("Invoice line period (BG-26)", () => {
   // BT-134 / BT-135 sit in the line's SpecifiedLineTradeSettlement, right after
   // ApplicableTradeTax (LineTradeSettlementType in the BASIC, EN16931 and

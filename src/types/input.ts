@@ -1232,15 +1232,45 @@ export interface VatBreakdownInput {
 // ---------------------------------------------------------------------------
 
 /**
- * Document reference (contract, order, preceding invoice, etc.).
+ * Document reference (contract, order, preceding invoice, supporting
+ * document, etc.). `uri` and `attachment` exist only on a `"supporting"`
+ * reference, so setting them on another type is a type error.
  *
- * @see EN 16931 BT-12–BT-25
+ * @see EN 16931 BT-12–BT-25, BG-24
  * @since MINIMUM (buyerOrderReference), BASIC_WL (others)
  */
-export interface DocumentReferenceInput {
+export type DocumentReferenceInput =
+  | (DocumentReferenceFields & {
+      type?: Exclude<DocumentReferenceFields["type"], "supporting">;
+      uri?: never;
+      attachment?: never;
+    })
+  | (DocumentReferenceFields & {
+      type: "supporting";
+
+      /**
+       * External document location (BT-124): the URL where the supporting
+       * document can be found.
+       *
+       * @see EN 16931 BT-124
+       * @since EN16931
+       */
+      uri?: string;
+
+      /**
+       * Attached document (BT-125), embedded in the XML as base64.
+       *
+       * @see EN 16931 BT-125
+       * @since EN16931
+       */
+      attachment?: AttachedDocumentInput;
+    });
+
+/** Fields shared by every {@link DocumentReferenceInput}. */
+interface DocumentReferenceFields {
   /**
    * Reference ID.
-   * @see EN 16931 BT-13 (order), BT-12 (contract), BT-25 (preceding invoice)
+   * @see EN 16931 BT-13 (order), BT-12 (contract), BT-25 (preceding invoice), BT-122 (supporting document)
    */
   id: string;
 
@@ -1252,25 +1282,69 @@ export interface DocumentReferenceInput {
    * - `"preceding"` → InvoiceReferencedDocument
    * - `"seller-order"` → SellerOrderReferencedDocument (EN16931+)
    * - `"project"` → SpecifiedProcuringProject (EN16931+)
+   * - `"supporting"` → AdditionalReferencedDocument with TypeCode 916, an
+   *   additional supporting document (BG-24, EN16931+)
    *
    * @default `"order"`
    */
-  type?: "order" | "contract" | "despatch" | "preceding" | "seller-order" | "project";
+  type?:
+    | "order"
+    | "contract"
+    | "despatch"
+    | "preceding"
+    | "seller-order"
+    | "project"
+    | "supporting";
 
   /**
    * Issue date of the referenced document (`YYYY-MM-DD`). Written for
    * `"preceding"` invoices (BT-26) from BASIC WL. For `"order"`, `"contract"`,
-   * `"seller-order"` and `"despatch"` it is written at EXTENDED only: EN 16931
-   * has no date for those references, and its rules reject one.
+   * `"seller-order"`, `"despatch"` and `"supporting"` it is written at
+   * EXTENDED only: EN 16931 has no date for those references, and its rules
+   * reject one.
    */
   issueDate?: string;
 
   /**
-   * Project name, only used for `"project"` references. The CII schema
-   * requires a `ram:Name` next to the project ID (BT-11); falls back to
-   * `"Project"` when omitted.
+   * Name of the referenced document. For `"project"` references it is the
+   * project name: the CII schema requires a `ram:Name` next to the project ID
+   * (BT-11), so it falls back to `"Project"` when omitted. For `"supporting"`
+   * references it is the supporting document description (BT-123). Other
+   * reference types ignore it.
    */
   name?: string;
+}
+
+/**
+ * Attached document of an additional supporting document (BG-24), written as
+ * `ram:AttachmentBinaryObject`.
+ *
+ * @see EN 16931 BT-125, BT-125-1, BT-125-2
+ * @since EN16931
+ */
+export interface AttachedDocumentInput {
+  /**
+   * The document content as raw bytes (`Uint8Array`, so a Node `Buffer`
+   * too). It is base64-encoded into the XML.
+   * @see EN 16931 BT-125
+   */
+  content: Uint8Array;
+
+  /**
+   * MIME code of the document (BT-125-1). EN 16931 allows `application/pdf`,
+   * `image/png`, `image/jpeg`, `text/csv`,
+   * `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and
+   * `application/vnd.oasis.opendocument.spreadsheet` (BR-CL-24). EXTENDED also
+   * allows `application/json`, `application/xml` and `text/xml`.
+   * @see EN 16931 BT-125-1
+   */
+  mimeCode: string;
+
+  /**
+   * File name of the document (BT-125-2), required with an attachment.
+   * @see EN 16931 BT-125-2
+   */
+  filename: string;
 }
 
 // ---------------------------------------------------------------------------

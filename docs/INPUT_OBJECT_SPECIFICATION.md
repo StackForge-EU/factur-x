@@ -179,8 +179,25 @@ define `ram:RoundingAmount`, so the field is dropped for lower profiles.
 ```typescript
 interface DocumentReferenceInput {
   id: string;
-  type?: "order" | "contract" | "despatch" | "preceding" | "seller-order" | "project";
+  type?:
+    | "order"
+    | "contract"
+    | "despatch"
+    | "preceding"
+    | "seller-order"
+    | "project"
+    | "supporting";
   issueDate?: string;
+  name?: string;
+  // Only with type: "supporting"; a type error on any other reference.
+  uri?: string;
+  attachment?: AttachedDocumentInput;
+}
+
+interface AttachedDocumentInput {
+  content: Uint8Array; // raw bytes (a Node Buffer works), base64-encoded into the XML
+  mimeCode: string;
+  filename: string;
 }
 ```
 
@@ -192,6 +209,8 @@ Reference type mapping:
 - `"preceding"` → `InvoiceReferencedDocument` (BT-25)
 - `"seller-order"` → `SellerOrderReferencedDocument` (BT-14, EN16931+)
 - `"project"` → `SpecifiedProcuringProject` (BT-11, EN16931+)
+- `"supporting"` → `AdditionalReferencedDocument` with `TypeCode` 916, an
+  additional supporting document (BG-24, EN16931+)
 
 `issueDate` (`YYYY-MM-DD`) is written as `ram:FormattedIssueDateTime`. For a
 `"preceding"` invoice it is BT-26 and is written from BASIC WL. For `"order"`,
@@ -199,6 +218,35 @@ Reference type mapping:
 only: EN 16931 has no date for those references and its rule CII-DT-027
 rejects one. Below EXTENDED, XRechnung included, only the date is left out. A
 `"project"` reference has no date.
+
+A `"supporting"` reference is an additional supporting document (BG-24): `id`
+is the supporting document reference (BT-122, required by BR-52), `name` the
+description (BT-123), `uri` the external document location (BT-124) and
+`attachment` the attached document (BT-125), embedded as base64 with its MIME
+code (BT-125-1) and filename (BT-125-2). They are written from EN16931 and
+dropped below, because the BASIC WL and BASIC schemas have no
+`AdditionalReferencedDocument`. `issueDate` is written at EXTENDED only.
+EN 16931 and XRechnung allow the MIME codes `application/pdf`, `image/png`,
+`image/jpeg`, `text/csv`,
+`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and
+`application/vnd.oasis.opendocument.spreadsheet` (BR-CL-24); EXTENDED also
+allows `application/json`, `application/xml` and `text/xml`. With more than
+one named or attached supporting document, current validators warn with
+CII-SR-475 / CII-SR-476: those CEN rules count across all documents instead of
+per document (eInvoicing-EN16931 issue #508). The warnings do not reject the
+invoice.
+
+```typescript
+references: [
+  { id: "DOC-1", type: "supporting", name: "Delivery photos", uri: "https://example.com/doc-1" },
+  {
+    id: "TS-2025-03",
+    type: "supporting",
+    name: "Timesheet March",
+    attachment: { content: csvBytes, mimeCode: "text/csv", filename: "timesheet.csv" },
+  },
+],
+```
 
 ---
 
