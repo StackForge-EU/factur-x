@@ -128,13 +128,13 @@ function supportingDoc(ref: DocumentReferenceInput, profile: Profile): string {
   if (ref.name) x += tag("ram:Name", escapeXml(ref.name));
   if (ref.attachment) {
     const { content, mimeCode, filename } = ref.attachment;
-    const data = typeof content === "string" ? content : toBase64(content);
     // Both attributes are required (CII-DT-105, CII-DT-106); validateInput
     // reports a missing one, and a missing one is left out rather than empty.
     const attrs: Record<string, string> = {};
     if (mimeCode) attrs.mimeCode = mimeCode;
     if (filename) attrs.filename = filename;
-    x += tag("ram:AttachmentBinaryObject", escapeXml(data), attrs);
+    // Base64 has no XML-reserved characters, so it needs no escaping.
+    x += tag("ram:AttachmentBinaryObject", toBase64(content), attrs);
   }
   // Like the order date: EN 16931 has no supporting document date, and the
   // EN16931 schematron marks it as not used, so it is written at EXTENDED only.

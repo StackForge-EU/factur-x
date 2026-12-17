@@ -1615,21 +1615,22 @@ describe("Additional supporting documents (BG-24)", () => {
     );
   });
 
-  it("embeds an attachment given as a base64 string unchanged", () => {
+  it("encodes an attachment larger than one encoding chunk", () => {
+    const content = Uint8Array.from({ length: 100_000 }, (_, i) => (i * 31) % 256);
     const xml = buildXml(
       createEn16931Input({
         references: [
           {
             id: "TS-2025-03",
             type: "supporting",
-            attachment: { content: csvBase64, mimeCode: "text/csv", filename: "timesheet.csv" },
+            attachment: { content, mimeCode: "application/pdf", filename: "timesheet.pdf" },
           },
         ],
       }),
       Profile.EN16931,
     );
     expect(xml).toContain(
-      `<ram:AttachmentBinaryObject mimeCode="text/csv" filename="timesheet.csv">${csvBase64}</ram:AttachmentBinaryObject>`,
+      `>${Buffer.from(content).toString("base64")}</ram:AttachmentBinaryObject>`,
     );
   });
 

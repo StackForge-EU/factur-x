@@ -179,12 +179,13 @@ interface DocumentReferenceInput {
     | "supporting";
   issueDate?: string;
   name?: string;
+  // Only with type: "supporting"; a type error on any other reference.
   uri?: string;
   attachment?: AttachedDocumentInput;
 }
 
 interface AttachedDocumentInput {
-  content: Uint8Array | string; // bytes, or a base64 string
+  content: Uint8Array; // raw bytes (a Node Buffer works), base64-encoded into the XML
   mimeCode: string;
   filename: string;
 }

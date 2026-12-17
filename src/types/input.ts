@@ -1222,15 +1222,44 @@ export interface VatBreakdownInput {
 
 /**
  * Document reference (contract, order, preceding invoice, supporting
- * document, etc.).
+ * document, etc.). `uri` and `attachment` exist only on a `"supporting"`
+ * reference, so setting them on another type is a type error.
  *
  * @see EN 16931 BT-12–BT-25, BG-24
  * @since MINIMUM (buyerOrderReference), BASIC_WL (others)
  */
-export interface DocumentReferenceInput {
+export type DocumentReferenceInput =
+  | (DocumentReferenceFields & {
+      type?: Exclude<DocumentReferenceFields["type"], "supporting">;
+      uri?: never;
+      attachment?: never;
+    })
+  | (DocumentReferenceFields & {
+      type: "supporting";
+
+      /**
+       * External document location (BT-124): the URL where the supporting
+       * document can be found.
+       *
+       * @see EN 16931 BT-124
+       * @since EN16931
+       */
+      uri?: string;
+
+      /**
+       * Attached document (BT-125), embedded in the XML as base64.
+       *
+       * @see EN 16931 BT-125
+       * @since EN16931
+       */
+      attachment?: AttachedDocumentInput;
+    });
+
+/** Fields shared by every {@link DocumentReferenceInput}. */
+interface DocumentReferenceFields {
   /**
    * Reference ID.
-   * @see EN 16931 BT-13 (order), BT-12 (contract), BT-25 (preceding invoice)
+   * @see EN 16931 BT-13 (order), BT-12 (contract), BT-25 (preceding invoice), BT-122 (supporting document)
    */
   id: string;
 
@@ -1259,8 +1288,9 @@ export interface DocumentReferenceInput {
   /**
    * Issue date of the referenced document (`YYYY-MM-DD`). Written for
    * `"preceding"` invoices (BT-26) from BASIC WL. For `"order"`, `"contract"`,
-   * `"seller-order"` and `"despatch"` it is written at EXTENDED only: EN 16931
-   * has no date for those references, and its rules reject one.
+   * `"seller-order"`, `"despatch"` and `"supporting"` it is written at
+   * EXTENDED only: EN 16931 has no date for those references, and its rules
+   * reject one.
    */
   issueDate?: string;
 
@@ -1272,24 +1302,6 @@ export interface DocumentReferenceInput {
    * reference types ignore it.
    */
   name?: string;
-
-  /**
-   * External document location (BT-124): the URL where the supporting
-   * document can be found. Only used for `"supporting"` references.
-   *
-   * @see EN 16931 BT-124
-   * @since EN16931
-   */
-  uri?: string;
-
-  /**
-   * Attached document (BT-125), embedded in the XML as base64. Only used for
-   * `"supporting"` references.
-   *
-   * @see EN 16931 BT-125
-   * @since EN16931
-   */
-  attachment?: AttachedDocumentInput;
 }
 
 /**
@@ -1301,11 +1313,11 @@ export interface DocumentReferenceInput {
  */
 export interface AttachedDocumentInput {
   /**
-   * The document content: raw bytes (`Uint8Array` or `Buffer`), or a string
-   * that is already base64-encoded.
+   * The document content as raw bytes (`Uint8Array`, so a Node `Buffer`
+   * too). It is base64-encoded into the XML.
    * @see EN 16931 BT-125
    */
-  content: Uint8Array | string;
+  content: Uint8Array;
 
   /**
    * MIME code of the document (BT-125-1). EN 16931 allows `application/pdf`,

@@ -1040,7 +1040,11 @@ describe("Document reference cardinality", () => {
 });
 
 describe("Additional supporting documents (BG-24)", () => {
-  const attachment = { content: "aXRlbTtxdHkKQS0xOzIK", mimeCode: "text/csv", filename: "a.csv" };
+  const attachment = {
+    content: new TextEncoder().encode("item;qty\nA-1;2\n"),
+    mimeCode: "text/csv",
+    filename: "a.csv",
+  };
 
   it("accepts a reference, a URI and an attachment", () => {
     const result = validateInput(
