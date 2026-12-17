@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Added an invoice line period (BG-26).** A new optional `billingPeriod`
+  field on `InvoiceLineInput` takes the same `{ startDate, endDate }` shape as
+  the invoice period and writes `ram:BillingSpecifiedPeriod` with
+  `ram:StartDateTime` (BT-134) and `ram:EndDateTime` (BT-135) into the line's
+  `ram:SpecifiedLineTradeSettlement`, after `ram:ApplicableTradeTax`. It is
+  written in every profile that has lines (BASIC, EN16931, EXTENDED and
+  XRechnung). A period with neither date is left out (BR-CO-20). With a
+  period on every line, the issue date is no longer written as the delivery
+  date (BT-72), and `validateInput` accepts it in place of `delivery.date` or
+  `billingPeriod`, as the Factur-X 1.08 rule BR-FX-EN-04 did.
+
+- **Fixed an invoice period without dates.** `billingPeriod: {}` wrote an
+  empty `ram:BillingSpecifiedPeriod`, which BR-CO-19 rejects. It is now left
+  out, like an empty line period, and `validateInput` no longer counts it as
+  the date of supply.
+
+- **`validateInput` checks more period rules.** It reports a period that ends
+  before it starts, for the invoice (BR-29) and for a line (BR-30), and an
+  intra-community supply (VAT category `K`) without a delivery date or invoice
+  period (BR-IC-11).
+
 - **Added additional supporting documents (BG-24).** A reference with the new
   type `"supporting"` writes `ram:AdditionalReferencedDocument` with
   `ram:TypeCode` 916: `id` is the supporting document reference (BT-122),
@@ -17,10 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   references, so setting them on another type is a type error. Supporting
   documents are written from EN16931, XRechnung included, between the
   contract reference and the project, the order the schema requires. BASIC WL
-  and BASIC have no such element, so they are dropped there. `validateInput` reports a missing
-  reference (BR-52), a missing or disallowed MIME code (CII-DT-105, BR-CL-24)
-  and a missing filename (CII-DT-106); for XRechnung also a location that is
-  not an absolute URL (BR-TMP-2) and a repeated filename (BR-DE-22).
+  and BASIC have no such element, so they are dropped there. `validateInput`
+  reports a missing reference (BR-52), a missing or disallowed MIME code
+  (CII-DT-105, BR-CL-24) and a missing filename (CII-DT-106); for XRechnung
+  also a location that is not an absolute URL (BR-TMP-2) and a repeated
+  filename (BR-DE-22).
 
 ## [1.7.0] — 2026-12-15
 

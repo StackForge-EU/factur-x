@@ -861,6 +861,33 @@ describe("BR-FX-EN-04 delivery date / billing period", () => {
     expect(deliveryErrors).toHaveLength(0);
   });
 
+  it("accepts a period on every line instead (BG-26)", () => {
+    const input = createBasicInput({ delivery: undefined, billingPeriod: undefined });
+    input.lines = input.lines!.map((line) => ({
+      ...line,
+      billingPeriod: { startDate: "2025-06-01", endDate: "2025-06-30" },
+    }));
+    const result = validateInput(input, Profile.BASIC);
+    expect(result.errors.filter((e) => e.field === "delivery.date")).toHaveLength(0);
+  });
+
+  it("rejects when only some lines have a period", () => {
+    const input = createBasicInput({ delivery: undefined, billingPeriod: undefined });
+    const line = input.lines![0]!;
+    input.lines = [
+      { ...line, billingPeriod: { startDate: "2025-06-01" } },
+      { ...line, id: "2" },
+    ];
+    const result = validateInput(input, Profile.BASIC);
+    expect(result.errors.map((e) => e.field)).toContain("delivery.date");
+  });
+
+  it("rejects a billingPeriod without dates", () => {
+    const input = createBasicInput({ delivery: undefined, billingPeriod: {} });
+    const result = validateInput(input, Profile.BASIC);
+    expect(result.errors.map((e) => e.field)).toContain("delivery.date");
+  });
+
   it("does not require delivery date for prepayment invoices (type 386)", () => {
     const input = createBasicInput({
       document: { ...createBasicInput().document!, typeCode: "386" as any },
@@ -870,6 +897,55 @@ describe("BR-FX-EN-04 delivery date / billing period", () => {
     const result = validateInput(input, Profile.BASIC);
     const deliveryErrors = result.errors.filter((e) => e.field === "delivery.date");
     expect(deliveryErrors).toHaveLength(0);
+  });
+});
+
+describe("BR-IC-11 intra-community supply date", () => {
+  const intraCommunity = () => {
+    const input = createBasicInput({ delivery: undefined, billingPeriod: undefined });
+    input.vatBreakdown = input.vatBreakdown!.map((vb) => ({ ...vb, categoryCode: "K" }));
+    input.lines = input.lines!.map((line) => ({
+      ...line,
+      billingPeriod: { startDate: "2025-06-01", endDate: "2025-06-30" },
+    }));
+    return input;
+  };
+  const icErrors = (input: ReturnType<typeof intraCommunity>) =>
+    validateInput(input, Profile.BASIC).errors.filter((e) => e.message.includes("BR-IC-11"));
+
+  it("rejects line periods without a header date", () => {
+    expect(icErrors(intraCommunity())).toHaveLength(1);
+  });
+
+  it("accepts an invoicing period", () => {
+    const input = intraCommunity();
+    input.billingPeriod = { startDate: "2025-06-01", endDate: "2025-06-30" };
+    expect(icErrors(input)).toHaveLength(0);
+  });
+});
+
+describe("BR-29 / BR-30 period end before start", () => {
+  const reversed = { startDate: "2025-06-30", endDate: "2025-06-01" };
+
+  it("rejects an invoicing period that ends before it starts (BR-29)", () => {
+    const input = createBasicWlInput({ billingPeriod: reversed });
+    const result = validateInput(input, Profile.BASIC_WL);
+    expect(result.errors.map((e) => e.field)).toContain("billingPeriod.endDate");
+  });
+
+  it("rejects a line period that ends before it starts (BR-30)", () => {
+    const input = createBasicInput();
+    input.lines![0] = { ...input.lines![0]!, billingPeriod: reversed };
+    const result = validateInput(input, Profile.BASIC);
+    expect(result.errors.map((e) => e.field)).toContain("lines[0].billingPeriod.endDate");
+  });
+
+  it("accepts a one-day period", () => {
+    const input = createBasicInput({
+      billingPeriod: { startDate: "2025-06-01", endDate: "2025-06-01" },
+    });
+    const result = validateInput(input, Profile.BASIC);
+    expect(result.errors.map((e) => e.field)).not.toContain("billingPeriod.endDate");
   });
 });
 
